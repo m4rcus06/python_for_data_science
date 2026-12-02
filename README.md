@@ -11,7 +11,57 @@ Dữ liệu được thu thập từ hai nguồn:
 
 Dữ liệu từ hai nguồn được kết hợp và kiểm tra trước khi đưa vào quá trình phân tích.
 ## Cach chay
-## Cau truc thu muc
+## Cấu trúc thư mục
+## Cấu trúc thư mục
+
+```text
+ngan_hang/
+│
+├── README.md                 # Tài liệu giới thiệu và hướng dẫn sử dụng
+├── PHAN_CONG.md              # Phân công công việc
+├── requirements.txt          # Danh sách thư viện Python
+├── cau_hinh.yaml             # Tệp cấu hình chương trình
+├── chay.py                   # Tệp chạy chính của chương trình
+├── .gitignore                # Các tệp/thư mục không đưa lên Git
+│
+├── data/
+│   ├── raw/                  # Dữ liệu gốc thu thập từ các nguồn
+│   ├── external/             # Dữ liệu bổ trợ từ nguồn bên ngoài
+│   ├── interim/              # Dữ liệu trung gian trong quá trình xử lý
+│   └── processed/            # Dữ liệu sau khi làm sạch và xử lý
+│
+├── src/
+│   └── ten_goi/
+│       ├── __init__.py       # Khởi tạo package
+│       ├── cau_hinh.py       # Xử lý cấu hình
+│       ├── lop_co_so.py      # Các lớp cơ sở
+│       ├── nap.py            # Đọc và nạp dữ liệu
+│       ├── lam_sach.py       # Làm sạch và chuẩn hóa dữ liệu
+│       ├── phan_tich.py      # Phân tích dữ liệu
+│       └── bieu_do.py        # Trực quan hóa dữ liệu
+│
+├── tests/
+│   ├── du_lieu_mau/          # Dữ liệu mẫu phục vụ kiểm thử
+│   ├── test_nap.py           # Kiểm thử chức năng nạp dữ liệu
+│   ├── test_lam_sach.py      # Kiểm thử chức năng làm sạch dữ liệu
+│   ├── test_phan_tich.py     # Kiểm thử chức năng phân tích
+│   └── test_bieu_do.py       # Kiểm thử chức năng trực quan hóa
+│
+├── notebooks/
+│   └── 1.0-khao-sat-ban-dau.ipynb
+│                              # Notebook khảo sát dữ liệu ban đầu
+│
+├── ket_qua/
+│   ├── hinh/                 # Các hình ảnh và biểu đồ kết quả
+│   ├── bang/                 # Các bảng kết quả
+│   ├── tom_tat.json          # Kết quả tổng hợp
+│   └── nhat_ky.log           # Nhật ký chạy chương trình
+│
+└── tai_lieu/
+    ├── BAO_CAO.pdf           # Báo cáo đồ án
+    ├── SLIDE.pdf             # Slide thuyết trình
+    └── tu_dien_du_lieu.md    # Từ điển dữ liệu
+```
 ## Danh sach lop
 ## Quyet dinh lam sach du lieu
 ## Ket qua chinh
