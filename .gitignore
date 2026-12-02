@@ -1,4 +1,6 @@
-data
-.venv
-__pycache__
-ket_qua
+data/
+.venv/
+__pycache__/
+ket_qua/
+*.pyc
+.pytest_cache/
