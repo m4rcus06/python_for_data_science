@@ -12,8 +12,6 @@ Dữ liệu được thu thập từ hai nguồn:
 Dữ liệu từ hai nguồn được kết hợp và kiểm tra trước khi đưa vào quá trình phân tích.
 ## Cach chay
 ## Cấu trúc thư mục
-## Cấu trúc thư mục
-
 ```text
 ngan_hang/
 │
