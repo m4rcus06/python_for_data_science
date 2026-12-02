@@ -1,0 +1,43 @@
+duong_dan:
+  thu_muc_tho: "data/raw"
+  danh_muc: "data/external/danh_muc_ngan_hang_icb.csv"
+  du_lieu_sach: "data/processed/ngan_hang_sach.csv"
+  thu_muc_hinh: "ket_qua/hinh"
+  thu_muc_bang: "ket_qua/bang"
+  tom_tat: "ket_qua/tom_tat.json"
+  nhat_ky: "ket_qua/nhat_ky.log"
+
+tham_so:
+  seed: 36676767
+  nguong_don_vi_gia: 1000
+  tu_ngay: "2020-01-01"
+  den_ngay: "2024-12-31"
+
+ma_ngan_hang:
+  - ACB
+  - BID
+  - CTG
+  - EIB
+  - HDB
+  - LPB
+  - MBB
+  - MSB
+  - OCB
+  - SSB
+  - SHB
+  - STB
+  - TCB
+  - TPB
+  - VCB
+  - VIB
+  - VPB
+  - BAB
+  - NVB
+  - ABB
+  - BVB
+  - KLB
+  - NAB
+  - PGB
+  - SGB
+  - VAB
+  - VBB
