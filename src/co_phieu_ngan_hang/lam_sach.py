@@ -1,768 +1,581 @@
-"""
-LAM SACH DATA - DO AN PYTHON KHOA HOC DU LIEU
-Du lieu:
-1. gia_co_phieu_ngan_hang.csv
-2. danh_muc_ngan_hang_icb.csv
-3. bao_cao_tai_chinh.csv
-4. chi_so_thi_truong.csv
+"""Mo-dun lam sach va hop nhat du lieu cho 4 nguon du lieu ngan hang."""
 
-"""
-
-from pathlib import Path
 import pandas as pd
-import numpy as np
+
+from .cau_hinh import CauHinh
+from .lop_co_so import LoiDuLieuError
 
 
-# ============================================================
-# 1. CAU HINH
-# ============================================================
+class BoLamSachDuLieu:
+    """Chuan hoa va lam sach tung bang du lieu ma khong bien doi bang goc.
 
-# Đường dẫn thư mục gốc PROJECT
-ROOT = Path(__file__).resolve().parents[2]
+    Tham so:
+        cau_hinh: doi tuong CauHinh chua tham so va nguong lam sach.
 
-# Các thư mục dữ liệu
-RAW_DIR = ROOT / "data" / "raw"
-INTERIM_DIR = ROOT / "data" / "interim"
-PROCESSED_DIR = ROOT / "data" / "processed"
+    Tra ve:
+        Doi tuong BoLamSachDuLieu san sang xu ly tung bang.
 
-print("Thư mục dự án:", ROOT)
-print("Thư mục dữ liệu thô:", RAW_DIR)
-print("Thư mục dữ liệu trung gian:", INTERIM_DIR)
-print("Thư mục dữ liệu đã xử lý:", PROCESSED_DIR)
+    Ngoai le:
+        Khong phat ngoai le khi khoi tao.
+    """
 
-FILES = {
-    "gia": "gia_co_phieu_ngan_hang.csv",
-    "danh_muc": "danh_muc_ngan_hang_icb.csv",
-    "bctc": "bao_cao_tai_chinh.csv",
-    "thi_truong": "chi_so_thi_truong.csv",
-}
+    def __init__(self, cau_hinh: CauHinh) -> None:
+        """Khoi tao bo lam sach voi cau hinh va bo dem dong loi.
 
-NAM_BAT_DAU = 2020
-NAM_KET_THUC = 2024
+        Tham so:
+            cau_hinh: doi tuong CauHinh da kiem tra hop le.
 
-# Mapping theo cấu trúc file khảo sát:
-# UPCOMINDEX, VNINDEX, HNXINDEX
-SAN_SANG_CHI_SO = {
-    "HOSE": "VNINDEX",
-    "HNX": "HNXINDEX",
-    "UPCOM": "UPCOMINDEX",
-}
+        Tra ve:
+            Khong tra ve gia tri.
 
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        self._cau_hinh = cau_hinh
+        self._dong_loi: dict[str, pd.DataFrame] = {}
 
-# ============================================================
-# 2. CAC HAM HO TRO
-# ============================================================
+    @property
+    def dong_loi(self) -> dict[str, pd.DataFrame]:
+        """Tra ve tu dien cac dong bi loai de chay.py ghi vao nhat_ky.log.
 
-def doc_csv(duong_dan):
-    """Đọc CSV, giữ nguyên dữ liệu gốc và nhận diện một số ký hiệu thiếu."""
-    if not duong_dan.exists():
-        raise FileNotFoundError(f"Không tìm thấy file: {duong_dan}")
+        Tham so:
+            Khong co.
 
-    return pd.read_csv(
-        duong_dan,
-        encoding="utf-8-sig",
-        na_values=["-", "--", "N/A", "NA", "n/a", ""]
-    )
+        Tra ve:
+            Tu dien anh xa ten bang sang DataFrame cac dong bi loai.
 
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        return self._dong_loi
 
-def bao_cao_chat_luong(df, ten_bang):
-    """In báo cáo chất lượng dữ liệu của một bảng."""
-    print("\n" + "=" * 75)
-    print(f"KHẢO SÁT: {ten_bang}")
-    print("Số dòng, số cột:", df.shape)
-    print("Số dòng trùng hoàn toàn:", int(df.duplicated().sum()))
-    print("\nSố giá trị thiếu theo cột:")
-    print(df.isna().sum().to_string())
+    @staticmethod
+    def chuan_hoa_chuoi(cot: pd.Series) -> pd.Series:
+        """Cat khoang trang thua hai dau va gom khoang trang lien tiep.
 
+        Tham so:
+            cot: cot du lieu dang chuoi.
 
-def chuan_hoa_chuoi(df, cac_cot):
-    """Loại khoảng trắng thừa; giữ giá trị thiếu là pd.NA."""
-    df = df.copy()
-    for cot in cac_cot:
-        if cot in df.columns:
-            df[cot] = (
-                df[cot]
-                .astype("string")
-                .str.strip()
+        Tra ve:
+            Series da chuan hoa khoang trang.
+
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        return cot.astype("string").apply(
+            lambda x: " ".join(x.split()) if pd.notna(x) else pd.NA
+        )
+
+    @staticmethod
+    def chuan_hoa_ma(cot: pd.Series) -> pd.Series:
+        """Chuyen ma co phieu sang chu in hoa va xoa toan bo khoang trang.
+
+        Tham so:
+            cot: cot ma co phieu hoac ma chi so.
+
+        Tra ve:
+            Series ma da viet hoa va xoa khoang trang.
+
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        return cot.astype("string").apply(
+            lambda x: "".join(x.split()).upper() if pd.notna(x) else pd.NA
+        )
+
+    @staticmethod
+    def chuan_hoa_ngay(cot: pd.Series) -> pd.Series:
+        """Chuyen cot ngay dinh dang YYYY-MM-DD ve kieu datetime64.
+
+        Tham so:
+            cot: cot ngay dang chuoi YYYY-MM-DD hoac datetime.
+
+        Tra ve:
+            Series kieu datetime64[ns].
+
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        if pd.api.types.is_datetime64_any_dtype(cot):
+            return pd.to_datetime(cot, errors="coerce")
+        chuoi = cot.astype("string").str.strip()
+        return pd.to_datetime(chuoi, format="%Y-%m-%d", errors="coerce")
+
+    @staticmethod
+    def chuan_hoa_so(cot: pd.Series) -> pd.Series:
+        """Xoa dau phay ngan cach hang nghin va ep kieu sang so thuc.
+
+        Tham so:
+            cot: cot gia tri so hoac chuoi chua so.
+
+        Tra ve:
+            Series kieu so thuc, gia tri loi thanh NaN.
+
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        if pd.api.types.is_numeric_dtype(cot):
+            return pd.to_numeric(cot, errors="coerce")
+        chuoi = (
+            cot.astype("string")
+            .str.replace(",", "", regex=False)
+            .str.strip()
+        )
+        return pd.to_numeric(chuoi, errors="coerce")
+
+    @staticmethod
+    def chuan_hoa_cap_ty_le(
+        cot_roe: pd.Series, cot_roa: pd.Series
+    ) -> tuple[pd.Series, pd.Series]:
+        """Chuan hoa cap chi so ROE va ROA ve dang thap phan thong nhat.
+
+        Tham so:
+            cot_roe: cot ty suat sinh loi tren von chu so huu (ROE).
+            cot_roa: cot ty suat sinh loi tren tai san (ROA).
+
+        Tra ve:
+            Bo hai Series (roe, roa) da quy doi ve dang thap phan.
+
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        chuoi_roe = cot_roe.astype("string").str.strip()
+        chuoi_roa = cot_roa.astype("string").str.strip()
+
+        co_phan_tram = (
+            chuoi_roe.str.contains("%", na=False)
+            | chuoi_roa.str.contains("%", na=False)
+        )
+
+        roe_so = pd.to_numeric(
+            chuoi_roe.str.replace("%", "", regex=False).str.replace(",", "", regex=False),
+            errors="coerce",
+        )
+        roa_so = pd.to_numeric(
+            chuoi_roa.str.replace("%", "", regex=False).str.replace(",", "", regex=False),
+            errors="coerce",
+        )
+
+        # Dua vao ROE lam moc (vi ROE ngan hang luon lon hon ROA ~10-15 lan)
+        can_chia_100 = co_phan_tram | (roe_so.abs() > 1.0)
+        roe_so = roe_so.where(~can_chia_100, roe_so / 100.0)
+        roa_so = roa_so.where(~can_chia_100, roa_so / 100.0)
+        return roe_so, roa_so
+
+    def lam_sach_gia(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Loc giai doan cau hinh, doi don vi VND -> nghin VND, khu trung, loai sai OHLC.
+
+        Tham so:
+            df: DataFrame gia co phieu tho.
+
+        Tra ve:
+            DataFrame gia co phieu sach.
+
+        Ngoai le:
+            LoiDuLieuError: khi bang rong hoac cot khoa chinh toan gia tri thieu.
+        """
+        if df.empty or df["ticker"].isna().all() or df["close"].isna().all():
+            raise LoiDuLieuError("Bang gia co phieu rong hoac thieu toan bo ma/gia.")
+
+        ts = self._cau_hinh.lam_sach
+        nam_bd = int(ts.get("nam_bat_dau", 2020))
+        nam_kt = int(ts.get("nam_ket_thuc", 2024))
+        nguong_gia = float(ts.get("nguong_don_vi_gia", 500.0))
+
+        kq = df.copy()
+        kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
+        kq["trading_date"] = self.chuan_hoa_ngay(kq["trading_date"])
+
+        cot_gia = ["open", "high", "low", "close", "adjusted_close"]
+        for cot in cot_gia:
+            if cot in kq.columns:
+                kq[cot] = self.chuan_hoa_so(kq[cot])
+        if "volume" in kq.columns:
+            kq["volume"] = self.chuan_hoa_so(kq["volume"])
+
+        hop_le_khoa = (
+            kq["ticker"].notna()
+            & (kq["ticker"] != "")
+            & kq["trading_date"].notna()
+            & kq["trading_date"].dt.year.between(nam_bd, nam_kt)
+        )
+        self._dong_loi["gia_ngoai_pham_vi"] = kq[~hop_le_khoa].copy()
+        kq = kq[hop_le_khoa].copy()
+
+        # Quy doi don vi: gia ghi theo VND (> nguong_gia) chia 1000 ve nghin VND
+        for cot in cot_gia:
+            if cot in kq.columns:
+                kq[cot] = kq[cot].where(kq[cot] <= nguong_gia, kq[cot] / 1000.0)
+
+        # Khu trung lap theo (ticker, trading_date), uu tien ban ghi it NaN hon
+        kq["_so_thieu"] = kq.isna().sum(axis=1)
+        kq = kq.sort_values(["ticker", "trading_date", "_so_thieu"])
+        trung = kq.duplicated(subset=["ticker", "trading_date"], keep="first")
+        self._dong_loi["gia_trung_lap"] = kq[trung].drop(columns=["_so_thieu"])
+        kq = kq[~trung].drop(columns=["_so_thieu"])
+
+        hop_le_gia = (
+            (kq["close"] > 0)
+            & (kq["open"] > 0)
+            & (kq["high"] > 0)
+            & (kq["low"] > 0)
+            & (kq["high"] >= kq["low"])
+            & (kq["volume"] >= 0)
+        )
+        self._dong_loi["gia_bat_thuong"] = kq[~hop_le_gia].copy()
+        return (
+            kq[hop_le_gia]
+            .sort_values(["ticker", "trading_date"])
+            .reset_index(drop=True)
+        )
+
+    def lam_sach_danh_muc(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Chuan hoa danh muc ngan hang, ten san va loai ma trung lap.
+
+        Tham so:
+            df: DataFrame danh muc ngan hang tho.
+
+        Tra ve:
+            DataFrame danh muc sach voi moi ticker duy nhat.
+
+        Ngoai le:
+            LoiDuLieuError: khi bang rong hoac cot ticker toan gia tri thieu.
+        """
+        if df.empty or df["ticker"].isna().all():
+            raise LoiDuLieuError("Bang danh muc ngan hang rong hoac thieu ma.")
+
+        anh_xa_san = self._cau_hinh.lam_sach.get(
+            "chuan_hoa_san", {"HOSE": "HOSE", "HNX": "HNX", "UPCOM": "UPCOM"}
+        )
+
+        kq = df.copy()
+        kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
+        if "bank_name" in kq.columns:
+            kq["bank_name"] = self.chuan_hoa_chuoi(kq["bank_name"])
+        if "exchange" in kq.columns:
+            san_tho = self.chuan_hoa_ma(kq["exchange"])
+            kq["exchange"] = san_tho.map(anh_xa_san).fillna(san_tho)
+        if "listing_date" in kq.columns:
+            kq["listing_date"] = self.chuan_hoa_ngay(kq["listing_date"])
+
+        kq = kq[kq["ticker"].notna() & (kq["ticker"] != "")].copy()
+        trung_mask = kq.duplicated(subset=["ticker"], keep="first")
+        self._dong_loi["danh_muc_trung"] = kq[trung_mask].copy()
+        return kq[~trung_mask].sort_values("ticker").reset_index(drop=True)
+
+    def lam_sach_bctc(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Chuan hoa bao cao tai chinh theo quy, don vi trieu VND va ROE/ROA.
+
+        Tham so:
+            df: DataFrame bao cao tai chinh tho.
+
+        Tra ve:
+            DataFrame BCTC sach, thong nhat don vi va ty le thap phan.
+
+        Ngoai le:
+            LoiDuLieuError: khi bang rong hoac cot ticker toan gia tri thieu.
+        """
+        if df.empty or df["ticker"].isna().all():
+            raise LoiDuLieuError("Bang bao cao tai chinh rong hoac thieu ma.")
+
+        ts = self._cau_hinh.lam_sach
+        nam_bd = int(ts.get("nam_bat_dau", 2020))
+        nam_kt = int(ts.get("nam_ket_thuc", 2024))
+        nguong_ts = float(ts.get("nguong_tai_san_vnd", 1e11))
+
+        kq = df.copy()
+        kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
+        kq["year"] = pd.to_numeric(kq["year"], errors="coerce")
+        kq["quarter"] = pd.to_numeric(
+            kq["quarter"].astype("string").str.upper().str.replace("Q", "", regex=False).str.strip(),
+            errors="coerce",
+        )
+
+        cot_tien = ["total_assets", "total_equity", "profit_after_tax"]
+        for cot in cot_tien:
+            if cot in kq.columns:
+                kq[cot] = self.chuan_hoa_so(kq[cot])
+
+        # Quy doi cac dong ghi theo VND ve trieu VND
+        if "total_assets" in kq.columns:
+            ghi_vnd = kq["total_assets"] > nguong_ts
+            for cot in cot_tien:
+                if cot in kq.columns:
+                    kq.loc[ghi_vnd, cot] = kq.loc[ghi_vnd, cot] / 1_000_000.0
+
+        if {"roe", "roa"}.issubset(kq.columns):
+            kq["roe"], kq["roa"] = self.chuan_hoa_cap_ty_le(kq["roe"], kq["roa"])
+
+        hop_le = (
+            kq["ticker"].notna()
+            & (kq["ticker"] != "")
+            & kq["year"].between(nam_bd, nam_kt)
+            & kq["quarter"].isin([1, 2, 3, 4])
+        )
+        self._dong_loi["bctc_loai"] = kq[~hop_le].copy()
+        kq = kq[hop_le].copy()
+        kq["year"] = kq["year"].astype(int)
+        kq["quarter"] = kq["quarter"].astype(int)
+
+        trung_mask = kq.duplicated(subset=["ticker", "year", "quarter"], keep="first")
+        self._dong_loi["bctc_trung"] = kq[trung_mask].copy()
+        return (
+            kq[~trung_mask]
+            .sort_values(["ticker", "year", "quarter"])
+            .reset_index(drop=True)
+        )
+
+    def lam_sach_thi_truong(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lam sach chi so thi truong, anh xa san giao dich va tinh % thay doi.
+
+        Tham so:
+            df: DataFrame chi so thi truong tho.
+
+        Tra ve:
+            DataFrame chi so thi truong sach co cot exchange va index_change_pct.
+
+        Ngoai le:
+            LoiDuLieuError: khi bang rong hoac cot index_close toan gia tri thieu.
+        """
+        if df.empty or df["index_close"].isna().all():
+            raise LoiDuLieuError("Bang chi so thi truong rong hoac thieu diem dong cua.")
+
+        ts = self._cau_hinh.lam_sach
+        nam_bd = int(ts.get("nam_bat_dau", 2020))
+        nam_kt = int(ts.get("nam_ket_thuc", 2024))
+        anh_xa_chi_so = ts.get(
+            "anh_xa_chi_so_sang_san",
+            {"VNINDEX": "HOSE", "HNXINDEX": "HNX", "UPCOMINDEX": "UPCOM"},
+        )
+
+        kq = df.copy()
+        kq["trading_date"] = self.chuan_hoa_ngay(kq["trading_date"])
+        kq["index_close"] = self.chuan_hoa_so(kq["index_close"])
+        if "index_volume" in kq.columns:
+            kq["index_volume"] = self.chuan_hoa_so(kq["index_volume"])
+
+        if "index_ticker" in kq.columns:
+            ma_cs = self.chuan_hoa_ma(kq["index_ticker"])
+            kq["exchange"] = ma_cs.map(anh_xa_chi_so)
+        elif "exchange" in kq.columns:
+            san = self.chuan_hoa_ma(kq["exchange"])
+            kq["exchange"] = san.map(anh_xa_chi_so).fillna(san)
+
+        hop_le = (
+            kq["exchange"].notna()
+            & kq["trading_date"].notna()
+            & kq["trading_date"].dt.year.between(nam_bd, nam_kt)
+            & (kq["index_close"] > 0)
+        )
+        self._dong_loi["thi_truong_loai"] = kq[~hop_le].copy()
+        kq = (
+            kq[hop_le]
+            .drop_duplicates(subset=["exchange", "trading_date"], keep="first")
+            .sort_values(["exchange", "trading_date"])
+            .reset_index(drop=True)
+        )
+
+        if "index_change_pct" not in kq.columns or kq["index_change_pct"].isna().all():
+            kq["index_change_pct"] = (
+                kq.groupby("exchange")["index_close"].pct_change() * 100.0
             )
-            df[cot] = df[cot].replace("", pd.NA)
-    return df
+        else:
+            kq["index_change_pct"] = self.chuan_hoa_so(kq["index_change_pct"])
+
+        return kq
+
+    def thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+        """Thong ke so luong khuyet tat da xu ly giua hai phien ban du lieu.
+
+        Tham so:
+            truoc: bang du lieu tho truoc khi lam sach.
+            sau: bang du lieu sach sau khi xu ly.
+
+        Tra ve:
+            Tu dien co dung 4 khoa: gia_tri_thieu, ban_ghi_trung,
+            kieu_sai, danh_muc_chuan_hoa.
+
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        gia_tri_thieu = int(truoc.isna().sum().sum())
+
+        if {"ticker", "trading_date"}.issubset(truoc.columns):
+            ban_ghi_trung = int(
+                truoc.duplicated(subset=["ticker", "trading_date"]).sum()
+            )
+        elif "ticker" in truoc.columns:
+            ban_ghi_trung = int(truoc.duplicated(subset=["ticker"]).sum())
+        else:
+            ban_ghi_trung = int(truoc.duplicated().sum())
+
+        kieu_sai = 0
+        for cot in ["open", "high", "low", "close", "adjusted_close", "volume"]:
+            if cot in truoc.columns:
+                ep = self.chuan_hoa_so(truoc[cot])
+                kieu_sai += int((truoc[cot].notna() & ep.isna()).sum())
+        if "trading_date" in truoc.columns:
+            ep_ngay = self.chuan_hoa_ngay(truoc["trading_date"])
+            kieu_sai += int((truoc["trading_date"].notna() & ep_ngay.isna()).sum())
+
+        danh_muc_chuan_hoa = 0
+        for cot_dm in ["ticker", "exchange"]:
+            if cot_dm in truoc.columns:
+                goc = truoc[cot_dm].astype("string")
+                chuan = self.chuan_hoa_ma(truoc[cot_dm])
+                thay_doi = goc.notna() & chuan.notna() & (goc != chuan)
+                danh_muc_chuan_hoa += int(thay_doi.sum())
+
+        return {
+            "gia_tri_thieu": gia_tri_thieu,
+            "ban_ghi_trung": ban_ghi_trung,
+            "kieu_sai": kieu_sai,
+            "danh_muc_chuan_hoa": danh_muc_chuan_hoa,
+        }
 
 
-def chuan_hoa_ma(df, cot):
-    """Chuẩn hóa mã thành chữ hoa và bỏ khoảng trắng."""
-    df = chuan_hoa_chuoi(df, [cot])
-    df[cot] = df[cot].str.upper()
-    return df
+class BoHopNhatDuLieu:
+    """Ghep noi 4 bang da lam sach thanh bang du lieu phan tich tong hop.
 
+    Tham so:
+        bo_lam_sach: doi tuong BoLamSachDuLieu (quan he chua).
+        cau_hinh: doi tuong CauHinh chua quy tac kiem tra sau hop nhat.
 
-def chuan_hoa_ngay(df, cot):
+    Tra ve:
+        Doi tuong BoHopNhatDuLieu san sang ghep 4 nguon du lieu.
+
+    Ngoai le:
+        Khong phat ngoai le khi khoi tao.
     """
-    Chuyển ngày về datetime.
-    Hỗ trợ:
-    - YYYY-MM-DD
-    - DD/MM/YYYY
-    """
-    df = df.copy()
 
-    ngay_goc = df[cot].astype("string").str.strip()
+    def __init__(self, bo_lam_sach: BoLamSachDuLieu, cau_hinh: CauHinh) -> None:
+        """Khoi tao bo hop nhat du lieu voi bo lam sach va cau hinh.
 
-    # Nhận diện định dạng ISO
-    la_iso = ngay_goc.str.match(
-        r"^\d{4}-\d{2}-\d{2}$",
-        na=False
-    )
+        Tham so:
+            bo_lam_sach: doi tuong BoLamSachDuLieu da khoi tao.
+            cau_hinh: doi tuong CauHinh da kiem tra hop le.
 
-    # Nhận diện định dạng ngày/tháng/năm
-    la_dmy = ngay_goc.str.match(
-        r"^\d{1,2}/\d{1,2}/\d{4}$",
-        na=False
-    )
+        Tra ve:
+            Khong tra ve gia tri.
 
-    ngay_sach = pd.Series(
-        pd.NaT,
-        index=df.index,
-        dtype="datetime64[ns]"
-    )
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        self._bo_lam_sach = bo_lam_sach
+        self._cau_hinh = cau_hinh
+        self._thong_ke_khop: dict[str, int] = {}
 
-    ngay_sach.loc[la_iso] = pd.to_datetime(
-        ngay_goc.loc[la_iso],
-        format="%Y-%m-%d",
-        errors="coerce"
-    )
+    @property
+    def thong_ke_khop(self) -> dict[str, int]:
+        """Tra ve so dong khong khop khoa o tung buoc merge.
 
-    ngay_sach.loc[la_dmy] = pd.to_datetime(
-        ngay_goc.loc[la_dmy],
-        format="%d/%m/%Y",
-        errors="coerce"
-    )
+        Tham so:
+            Khong co.
 
-    df[cot] = ngay_sach
+        Tra ve:
+            Tu dien anh xa ten buoc ghep sang so ban ghi thieu thong tin khop.
 
-    return df
+        Ngoai le:
+            Khong phat ngoai le.
+        """
+        return self._thong_ke_khop
 
+    def hop_nhat(
+        self,
+        gia: pd.DataFrame,
+        danh_muc: pd.DataFrame,
+        bctc: pd.DataFrame,
+        thi_truong: pd.DataFrame,
+    ) -> pd.DataFrame:
+        """Ghep 3 buoc: (1) ticker -> (2) ticker, year, quarter -> (3) exchange, trading_date.
 
-def chuan_hoa_so(df, cac_cot):
-    """Chuyển các cột số sang numeric; chuỗi không hợp lệ thành NaN."""
-    df = df.copy()
-    for cot in cac_cot:
-        if cot in df.columns:
-            df[cot] = pd.to_numeric(df[cot], errors="coerce")
-    return df
+        Tham so:
+            gia: DataFrame gia co phieu da lam sach.
+            danh_muc: DataFrame danh muc ngan hang da lam sach.
+            bctc: DataFrame bao cao tai chinh da lam sach.
+            thi_truong: DataFrame chi so thi truong da lam sach.
 
+        Tra ve:
+            DataFrame tong hop day du thong tin gia, danh muc, BCTC va chi so.
 
-def loai_trung_lap_an_toan(df, khoa, ten_bang):
-    """
-    Xóa dòng trùng hoàn toàn.
-    Với trùng khóa nhưng nội dung khác nhau: không tự ý giữ dòng đầu/cuối,
-    xuất danh sách để đối chiếu và dừng xử lý nhằm tránh chọn sai dữ liệu.
-    """
-    df = df.copy()
-    so_dong_dau = len(df)
+        Ngoai le:
+            LoiDuLieuError: khi bang gia dau vao bi rong.
+        """
+        if gia.empty:
+            raise LoiDuLieuError("Khong the hop nhat vi bang gia co phieu bi rong.")
 
-    df = df.drop_duplicates().copy()
+        df = gia.copy()
+        df["year"] = df["trading_date"].dt.year
+        df["quarter"] = df["trading_date"].dt.quarter
 
-    du_khoa = df[khoa].notna().all(axis=1)
-    trung_khoa = df.loc[du_khoa].duplicated(subset=khoa, keep=False)
-
-    xung_dot = df.loc[du_khoa].loc[trung_khoa].copy()
-
-    if not xung_dot.empty:
-        ten_file = f"trung_khoa_xung_dot_{ten_bang}.csv"
-        INTERIM_DIR.mkdir(parents=True, exist_ok=True)
-        xung_dot.to_csv(
-            INTERIM_DIR / ten_file,
-            index=False,
-            encoding="utf-8-sig"
-        )
-        raise ValueError(
-            f"{ten_bang}: có {len(xung_dot)} dòng thuộc nhóm trùng khóa "
-            f"nhưng nội dung có thể khác nhau. Đã xuất {ten_file}. "
-            "Hãy đối chiếu nguồn trước khi tiếp tục."
-        )
-
-    print(
-        f"{ten_bang}: bỏ {so_dong_dau - len(df)} dòng trùng hoàn toàn; "
-        f"còn {len(df)} dòng."
-    )
-    return df
-
-
-def thong_ke_lam_sach(truoc, sau):
-    """Trả về dictionary thống kê số nguyên trước và sau làm sạch."""
-    return {
-        "so_dong_truoc": int(len(truoc)),
-        "so_dong_sau": int(len(sau)),
-        "so_dong_giam": int(len(truoc) - len(sau)),
-        "so_thieu_truoc": int(truoc.isna().sum().sum()),
-        "so_thieu_sau": int(sau.isna().sum().sum()),
-        "so_trung_dong_truoc": int(truoc.duplicated().sum()),
-        "so_trung_dong_sau": int(sau.duplicated().sum()),
-    }
-
-
-def luu_csv(df, ten_file, thu_muc=PROCESSED_DIR):
-    thu_muc.mkdir(parents=True, exist_ok=True)
-    df.to_csv(
-        thu_muc / ten_file,
-        index=False,
-        encoding="utf-8-sig"
-    )
-    print(f"Đã lưu: {thu_muc / ten_file}")
-
-
-# ============================================================
-# 3. LAM SACH BANG GIA CO PHIEU
-# ============================================================
-
-def lam_sach_gia(df_goc):
-    df = df_goc.copy()
-
-    # 1. Chuẩn hóa mã cổ phiếu
-    df = chuan_hoa_ma(df, "ticker")
-
-    # Lưu ngày gốc để phân biệt ISO và DMY
-    df["_ngay_goc"] = df["trading_date"].astype("string").str.strip()
-
-    # 2. Chuẩn hóa ngày
-    df = chuan_hoa_ngay(df, "trading_date")
-
-    # 3. Chuyển các cột giá và khối lượng sang dạng số
-    cot_gia = [
-        "open",
-        "high",
-        "low",
-        "close",
-        "adjusted_close"
-    ]
-
-    cot_so = cot_gia + ["volume"]
-
-    df = chuan_hoa_so(df, cot_so)
-
-    # 4. Chuẩn hóa đơn vị giá về nghìn đồng
-    # Ví dụ: 8100 -> 8.1
-    # Chỉ chuyển các giá trị lớn hơn 100.
-    for cot in cot_gia:
-        df.loc[df[cot] > 100, cot] = (
-            df.loc[df[cot] > 100, cot] / 1000
-        )
-
-    # 5. Xuất các dòng không đọc được ngày
-    ngay_loi = df[df["trading_date"].isna()].copy()
-
-    if not ngay_loi.empty:
-        luu_csv(
-            ngay_loi,
-            "gia_co_phieu_ngay_loi.csv",
-            INTERIM_DIR
-        )
-
-    # 6. Loại dòng thiếu mã hoặc ngày
-    df = df.dropna(
-        subset=["ticker", "trading_date"]
-    ).copy()
-
-    # 7. Chỉ lấy dữ liệu giai đoạn 2020-2024
-    df = df[
-        df["trading_date"].dt.year.between(
-            NAM_BAT_DAU,
-            NAM_KET_THUC
-        )
-    ].copy()
-
-    # 8. Xóa các dòng trùng hoàn toàn
-    df = df.drop_duplicates()
-
-    # 9. Xử lý trùng khóa ticker - trading_date
-    # Ưu tiên bản ghi ISO.
-    df["_uu_tien"] = (
-        df["_ngay_goc"]
-        .str.match(r"^\d{4}-\d{2}-\d{2}$", na=False)
-        .astype(int)
-    )
-
-    khoa = ["ticker", "trading_date"]
-
-    dong_trung = df[
-        df.duplicated(subset=khoa, keep=False)
-    ].copy()
-
-    if not dong_trung.empty:
-
-        # Lưu các dòng trùng để kiểm tra
-        luu_csv(
-            dong_trung.drop(columns=["_uu_tien"]),
-            "gia_co_phieu_cac_dong_trung_khoa.csv",
-            INTERIM_DIR
-        )
-
-        # Kiểm tra trường hợp có nhiều bản ghi cùng định dạng
-        trung_cung_dinh_dang = (
-            dong_trung.groupby(khoa)["_uu_tien"]
-            .value_counts()
-            .reset_index(name="so_luong")
-        )
-
-        loi_trung = trung_cung_dinh_dang[
-            trung_cung_dinh_dang["so_luong"] > 1
+        # Buoc 1: Gia + Danh muc ngan hang theo ticker
+        cot_dm = [
+            c
+            for c in ["ticker", "bank_name", "exchange", "icb_code", "icb_level_2", "listing_date"]
+            if c in danh_muc.columns
         ]
+        df = df.merge(danh_muc[cot_dm], on="ticker", how="left")
+        self._thong_ke_khop["khong_khop_danh_muc"] = int(df["exchange"].isna().sum())
 
-        if not loi_trung.empty:
-            raise ValueError(
-                "Có nhiều bản ghi cùng ticker, ngày và định dạng ngày. "
-                "Cần đối chiếu dữ liệu nguồn trước khi xử lý."
-            )
+        # Buoc 2: + Bao cao tai chinh theo (ticker, year, quarter)
+        cot_bctc = [
+            c
+            for c in [
+                "ticker",
+                "year",
+                "quarter",
+                "total_assets",
+                "total_equity",
+                "profit_after_tax",
+                "roe",
+                "roa",
+            ]
+            if c in bctc.columns
+        ]
+        df = df.merge(bctc[cot_bctc], on=["ticker", "year", "quarter"], how="left")
+        self._thong_ke_khop["khong_khop_bctc"] = int(df["total_assets"].isna().sum())
 
-        # Ưu tiên ISO trước DMY.
-        df = df.sort_values(
-            "_uu_tien",
-            ascending=False
-        )
+        # Buoc 3: + Chi so thi truong theo (exchange, trading_date)
+        cot_tt = [
+            c
+            for c in ["exchange", "trading_date", "index_close", "index_change_pct", "index_volume"]
+            if c in thi_truong.columns
+        ]
+        df = df.merge(thi_truong[cot_tt], on=["exchange", "trading_date"], how="left")
+        self._thong_ke_khop["khong_khop_thi_truong"] = int(df["index_close"].isna().sum())
 
-        # Groupby first sẽ lấy giá trị không thiếu đầu tiên.
-        # Vì ISO được xếp trước nên dữ liệu ISO được ưu tiên.
-        # Nếu ISO thiếu trường nào thì lấy giá trị từ DMY.
-        df = (
-            df.groupby(khoa, as_index=False)
-            .agg({
-                "open": "first",
-                "high": "first",
-                "low": "first",
-                "close": "first",
-                "adjusted_close": "first",
-                "volume": "first",
-                "_ngay_goc": "first"
-            })
-        )
-
-    # 10. Kiểm tra tính hợp lệ của giá
-    dieu_kien_gia = (
-        (df["open"].isna() | (df["open"] > 0))
-        & (df["high"].isna() | (df["high"] > 0))
-        & (df["low"].isna() | (df["low"] > 0))
-        & (df["close"].isna() | (df["close"] > 0))
-        & (
-            df["adjusted_close"].isna()
-            | (df["adjusted_close"] > 0)
-        )
-        & (df["volume"].isna() | (df["volume"] >= 0))
-        & (
-            df["high"].isna()
-            | df["low"].isna()
-            | (df["high"] >= df["low"])
-        )
-        & (
-            df["high"].isna()
-            | df["open"].isna()
-            | (df["high"] >= df["open"])
-        )
-        & (
-            df["high"].isna()
-            | df["close"].isna()
-            | (df["high"] >= df["close"])
-        )
-        & (
-            df["low"].isna()
-            | df["open"].isna()
-            | (df["low"] <= df["open"])
-        )
-        & (
-            df["low"].isna()
-            | df["close"].isna()
-            | (df["low"] <= df["close"])
-        )
-    )
-
-    # Xuất các dòng giá bất hợp lý
-    loi_gia = df[~dieu_kien_gia].copy()
-
-    if not loi_gia.empty:
-        luu_csv(
-            loi_gia,
-            "can_doi_chieu_gia_bat_hop_ly.csv",
-            INTERIM_DIR
-        )
-
-    df = df[dieu_kien_gia].copy()
-
-    # 11. Xóa cột phụ
-    df = df.drop(
-        columns=["_ngay_goc", "_uu_tien"],
-        errors="ignore"
-    )
-
-    # 12. Sắp xếp dữ liệu
-    df = df.sort_values(
-        ["ticker", "trading_date"]
-    ).reset_index(drop=True)
-
-    return df
+        return df.sort_values(["ticker", "trading_date"]).reset_index(drop=True)
 
 
-# ============================================================
-# 4. LAM SACH DANH MUC NGAN HANG
-# ============================================================
+def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
+    """Ham vo mong khoi tao BoLamSachDuLieu va goi lam_sach_gia(df).
 
-def lam_sach_danh_muc(df_goc):
-    df = df_goc.copy()
+    Tham so:
+        df: DataFrame du lieu gia co phieu tho.
 
-    df = chuan_hoa_ma(df, "symbol")
-    df = chuan_hoa_ma(df, "exchange")
+    Tra ve:
+        DataFrame moi da duoc lam sach.
 
-    cot_chuoi = [
-        "kind", "company_type", "icb_name4",
-        "icb_name2", "name", "short_name"
-    ]
-    df = chuan_hoa_chuoi(df, cot_chuoi)
-
-    # Mã ICB là mã phân loại, giữ dạng chuỗi để không mất số 0 nếu có.
-    for cot in ["icb_level4", "icb_level2"]:
-        if cot in df.columns:
-            df[cot] = df[cot].astype("string").str.strip()
-
-    if "listing_date" in df.columns:
-        df = chuan_hoa_ngay(df, "listing_date")
-
-    df = df.dropna(subset=["symbol"]).copy()
-    df = loai_trung_lap_an_toan(df, ["symbol"], "danh_muc")
-
-    # Không tự xóa PCB chỉ vì mã này không có trong bảng giá/BCTC.
-    # Việc giữ hay loại phải dựa trên phạm vi mẫu nghiên cứu được chốt.
-    return df
-
-
-# ============================================================
-# 5. LAM SACH BAO CAO TAI CHINH
-# ============================================================
-
-def chuan_hoa_ty_le(ser):
+    Ngoai le:
+        LoiDuLieuError: khi bang rong hoac cot khoa chinh toan gia tri thieu.
     """
-    Chuẩn hóa ROE và ROA về dạng thập phân.
+    bo_lam_sach = BoLamSachDuLieu(CauHinh.tu_tep())
+    return bo_lam_sach.lam_sach_gia(df)
 
-    Ví dụ:
-    31.13% -> 0.3113
-    31.13  -> 0.3113
-    0.0463 -> 0.0463
-    """
 
-    chuoi = ser.astype("string").str.strip()
+def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+    """Ham vo mong khoi tao BoLamSachDuLieu va goi thong_ke(truoc, sau).""
 
-    co_phan_tram = chuoi.str.contains(
-        "%",
-        na=False
-    )
+    Tham so:
+        truoc: DataFrame truoc khi lam sach.
+        sau: DataFrame sau khi lam sach.
 
-    gia_tri = pd.to_numeric(
-        chuoi.str.replace("%", "", regex=False),
-        errors="coerce"
-    )
+    Tra ve:
+        Tu dien gom 4 khoa: gia_tri_thieu, ban_ghi_trung,
+        kieu_sai, danh_muc_chuan_hoa.
 
-    # Giá trị có dấu % hoặc trị tuyệt đối lớn hơn 1
-    # được hiểu là biểu diễn theo phần trăm.
-    can_chia = co_phan_tram | (gia_tri.abs() > 1)
-
-    gia_tri.loc[can_chia] = (
-        gia_tri.loc[can_chia] / 100
-    )
-
-    return gia_tri
-
-
-def lam_sach_bctc(df_goc):
-    df = df_goc.copy()
-
-    df = chuan_hoa_ma(df, "ticker")
-
-    # year
-    df["year"] = pd.to_numeric(df["year"], errors="coerce").astype("Int64")
-
-    # quarter: nhận cả 1, 2, 3, 4 và Q1, Q2, Q3, Q4
-    quarter = (
-        df["quarter"]
-        .astype("string")
-        .str.strip()
-        .str.upper()
-        .str.replace("Q", "", regex=False)
-    )
-    df["quarter"] = pd.to_numeric(
-        quarter, errors="coerce"
-    ).astype("Int64")
-
-    cot_tien = [
-        "total_assets", "total_equity", "profit_after_tax"
-    ]
-    df = chuan_hoa_so(df, cot_tien)
-
-    for cot in ["roe", "roa"]:
-        df[cot] = chuan_hoa_ty_le(df[cot])
-
-    # Loại kỳ báo cáo không xác định hoặc ngoài phạm vi nghiên cứu.
-    df = df.dropna(
-        subset=["ticker", "year", "quarter"]
-    ).copy()
-
-    df = df[
-        df["year"].between(NAM_BAT_DAU, NAM_KET_THUC)
-        & df["quarter"].isin([1, 2, 3, 4])
-    ].copy()
-
-    df = loai_trung_lap_an_toan(
-        df, ["ticker", "year", "quarter"], "bao_cao_tai_chinh"
-    )
-
-    # Các giá trị âm của lợi nhuận/ROE/ROA có thể hợp lệ.
-    # Không xóa chỉ vì âm. Tổng tài sản/vốn chủ âm được xuất để kiểm tra.
-    bat_thuong = df[
-        (df["total_assets"] < 0)
-        | (df["total_equity"] < 0)
-    ].copy()
-
-    if not bat_thuong.empty:
-        luu_csv(
-            bat_thuong,
-            "can_doi_chieu_bctc_gia_tri_am.csv",
-            INTERIM_DIR
-        )
-
-    # Không tự đổi đơn vị tiền tệ khi chưa xác minh từ nguồn.
-    return df
-
-
-# ============================================================
-# 6. LAM SACH CHI SO THI TRUONG
-# ============================================================
-
-def lam_sach_thi_truong(df_goc):
-    df = df_goc.copy()
-
-    df = chuan_hoa_ma(df, "ticker")
-    df = chuan_hoa_ngay(df, "date")
-
-    df = chuan_hoa_so(
-        df, ["open", "high", "low", "close", "volume"]
-    )
-
-    df = df.dropna(subset=["ticker", "date"]).copy()
-
-    df = df[
-        df["date"].dt.year.between(
-            NAM_BAT_DAU, NAM_KET_THUC
-        )
-    ].copy()
-
-    # Chỉ giữ 3 chỉ số đại diện cho 3 sàn của danh mục ngân hàng.
-    # VN30INDEX không được tự ghép vào sàn HOSE.
-    cac_chi_so_duoc_dung = set(SAN_SANG_CHI_SO.values())
-    df = df[df["ticker"].isin(cac_chi_so_duoc_dung)].copy()
-
-    df = loai_trung_lap_an_toan(
-        df, ["ticker", "date"], "chi_so_thi_truong"
-    )
-
-    dieu_kien = (
-    (df["open"].isna() | (df["open"] > 0))
-    & (df["high"].isna() | (df["high"] > 0))
-    & (df["low"].isna() | (df["low"] > 0))
-    & (df["close"].isna() | (df["close"] > 0))
-    & (df["volume"].isna() | (df["volume"] >= 0))
-
-    # High phải lớn hơn hoặc bằng Low
-    & (
-        df["high"].isna()
-        | df["low"].isna()
-        | (df["high"] >= df["low"])
-    )
-
-    # High phải lớn hơn hoặc bằng Open, Close
-    & (
-        df["high"].isna()
-        | df["open"].isna()
-        | (df["high"] >= df["open"])
-    )
-    & (
-        df["high"].isna()
-        | df["close"].isna()
-        | (df["high"] >= df["close"])
-    )
-
-    # Low phải nhỏ hơn hoặc bằng Open, Close
-    & (
-        df["low"].isna()
-        | df["open"].isna()
-        | (df["low"] <= df["open"])
-    )
-    & (
-        df["low"].isna()
-        | df["close"].isna()
-        | (df["low"] <= df["close"])
-    )
-)
-
-    loi = df.loc[~dieu_kien].copy()
-    if not loi.empty:
-        luu_csv(loi, "can_doi_chieu_chi_so_bat_hop_ly.csv", INTERIM_DIR)
-
-    df = df.loc[dieu_kien].copy()
-
-    # Đổi tên cột để không đè lên dữ liệu giá cổ phiếu.
-    df = df.rename(columns={
-        "ticker": "index_ticker",
-        "date": "trading_date",
-        "open": "index_open",
-        "high": "index_high",
-        "low": "index_low",
-        "close": "index_close",
-        "volume": "index_volume",
-    })
-
-    return df
-
-
-# ============================================================
-# 7. HOP NHAT 4 NGUON
-# ============================================================
-
-def hop_nhat_du_lieu(gia, danh_muc, bctc, thi_truong):
-    # Ghép giá với danh mục: symbol trong danh mục tương ứng ticker giá.
-    danh_muc_merge = danh_muc.rename(columns={"symbol": "ticker"})
-
-    ket_qua = gia.merge(
-        danh_muc_merge,
-        on="ticker",
-        how="left",
-        validate="many_to_one",
-        indicator="_match_danh_muc"
-    )
-
-    # Ghi nhận mã giá không có trong danh mục.
-    khong_co_danh_muc = ket_qua[
-        ket_qua["_match_danh_muc"] == "left_only"
-    ].copy()
-    if not khong_co_danh_muc.empty:
-        luu_csv(
-            khong_co_danh_muc,
-            "gia_co_phieu_khong_khop_danh_muc.csv",
-            INTERIM_DIR
-        )
-
-    ket_qua = ket_qua.drop(columns=["_match_danh_muc"])
-
-    # Tạo năm/quý từ ngày giao dịch để ghép báo cáo tài chính.
-    ket_qua["year"] = ket_qua["trading_date"].dt.year.astype("Int64")
-    ket_qua["quarter"] = ket_qua["trading_date"].dt.quarter.astype("Int64")
-
-    ket_qua = ket_qua.merge(
-        bctc,
-        on=["ticker", "year", "quarter"],
-        how="left",
-        validate="many_to_one",
-        indicator="_match_bctc"
-    )
-
-    ket_qua["co_bao_cao_tai_chinh"] = (
-        ket_qua["_match_bctc"] == "both"
-    )
-    ket_qua = ket_qua.drop(columns=["_match_bctc"])
-
-    # Ánh xạ sàn của ngân hàng sang mã chỉ số thị trường.
-    ket_qua["index_ticker"] = (
-        ket_qua["exchange"].map(SAN_SANG_CHI_SO)
-    )
-
-    ket_qua = ket_qua.merge(
-        thi_truong,
-        on=["index_ticker", "trading_date"],
-        how="left",
-        validate="many_to_one",
-        indicator="_match_thi_truong"
-    )
-
-    ket_qua["co_chi_so_thi_truong"] = (
-        ket_qua["_match_thi_truong"] == "both"
-    )
-    ket_qua = ket_qua.drop(columns=["_match_thi_truong"])
-
-    return ket_qua
-
-
-# ============================================================
-# 8. THONG KE VA CHAY TOAN BO QUY TRINH
-# ============================================================
-
-def main():
-    print("Thư mục dự án:", ROOT)
-    print("Thư mục dữ liệu thô:", RAW_DIR)
-
-    # Đọc dữ liệu gốc
-    raw = {
-        ten: doc_csv(RAW_DIR / filename)
-        for ten, filename in FILES.items()
-    }
-
-    for ten, df in raw.items():
-        bao_cao_chat_luong(df, ten)
-
-    # Làm sạch riêng từng bảng
-    clean = {
-        "gia": lam_sach_gia(raw["gia"]),
-        "danh_muc": lam_sach_danh_muc(raw["danh_muc"]),
-        "bctc": lam_sach_bctc(raw["bctc"]),
-        "thi_truong": lam_sach_thi_truong(raw["thi_truong"]),
-    }
-
-    # Xuất từng bảng sạch
-    luu_csv(clean["gia"], "gia_co_phieu_ngan_hang_sach.csv")
-    luu_csv(clean["danh_muc"], "danh_muc_ngan_hang_icb_sach.csv")
-    luu_csv(clean["bctc"], "bao_cao_tai_chinh_sach.csv")
-    luu_csv(clean["thi_truong"], "chi_so_thi_truong_sach.csv")
-
-    # Thống kê trước/sau cho từng bảng
-    ten_nguon = {
-        "gia": "gia_co_phieu_ngan_hang",
-        "danh_muc": "danh_muc_ngan_hang_icb",
-        "bctc": "bao_cao_tai_chinh",
-        "thi_truong": "chi_so_thi_truong",
-    }
-
-    bao_cao_thong_ke = []
-    for key in clean:
-        tk = thong_ke_lam_sach(raw[key], clean[key])
-        tk["bang_du_lieu"] = ten_nguon[key]
-        bao_cao_thong_ke.append(tk)
-
-    df_thong_ke = pd.DataFrame(bao_cao_thong_ke)
-    luu_csv(df_thong_ke, "bao_cao_thong_ke_lam_sach.csv")
-
-    print("\nBÁO CÁO THỐNG KÊ LÀM SẠCH:")
-    print(df_thong_ke.to_string(index=False))
-
-    # Hợp nhất dữ liệu sau khi từng bảng đã được làm sạch.
-    tong_hop = hop_nhat_du_lieu(
-        clean["gia"],
-        clean["danh_muc"],
-        clean["bctc"],
-        clean["thi_truong"]
-    )
-
-    luu_csv(tong_hop, "du_lieu_tong_hop_2020_2024.csv")
-
-    print("\n===== KẾT QUẢ HỢP NHẤT =====")
-    print("Số dòng:", len(tong_hop))
-    print("Số cột:", len(tong_hop.columns))
-    print("Số dòng có BCTC:", int(tong_hop["co_bao_cao_tai_chinh"].sum()))
-    print("Số dòng có chỉ số thị trường:", int(tong_hop["co_chi_so_thi_truong"].sum()))
-    print("Số dòng thiếu ít nhất một trường:", int(tong_hop.isna().any(axis=1).sum()))
-
-    # Kiểm tra khóa sau hợp nhất.
-    khoa_sau_ghep = ["ticker", "trading_date"]
-    print(
-        "Số khóa ticker-ngày bị trùng sau hợp nhất:",
-        int(tong_hop.duplicated(subset=khoa_sau_ghep).sum())
-    )
-
-    print("\nHOÀN THÀNH QUY TRÌNH LÀM SẠCH.")
-
-
-if __name__ == "__main__":
-    main()
+    Ngoai le:
+        Khong phat ngoai le.
+    """""
+    bo_lam_sach = BoLamSachDuLieu(CauHinh.tu_tep())
+    return bo_lam_sach.thong_ke(truoc, sau)

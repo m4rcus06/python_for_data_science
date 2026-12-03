@@ -1,296 +1,191 @@
+"""Kiem thu don vi cho mo-dun lam sach va hop nhat du lieu."""
 
 import pandas as pd
-from pathlib import Path
-
-
-# ==========================================
-# 1. ĐƯỜNG DẪN
-# ==========================================
-
-ROOT = Path(__file__).resolve().parents[2]
-
-DATA_DIR = ROOT / "data" / "processed"
-
-
-# ==========================================
-# 2. ĐỌC DỮ LIỆU
-# ==========================================
-
-def doc_csv(ten_file):
-    path = DATA_DIR / ten_file
-
-    if not path.exists():
-        raise FileNotFoundError(f"Không tìm thấy: {path}")
-
-    return pd.read_csv(path, encoding="utf-8-sig")
-
-
-# ==========================================
-# 3. KIỂM TRA KIỂU DỮ LIỆU
-# ==========================================
-
-def kiem_tra_kieu_du_lieu(df, ten_bang, cot_can_kiem_tra):
-    print(f"\n===== KIỂU DỮ LIỆU: {ten_bang} =====")
-
-    for cot, kieu_mong_muon in cot_can_kiem_tra.items():
-
-        if cot not in df.columns:
-            print(f"[THIẾU CỘT] {cot}")
-            continue
-
-        kieu_thuc_te = str(df[cot].dtype)
-
-        print(
-            f"{cot}: "
-            f"thực tế = {kieu_thuc_te}, "
-            f"mong muốn = {kieu_mong_muon}"
-        )
-
-
-# ==========================================
-# 4. KIỂM TRA GIÁ TRỊ THIẾU
-# ==========================================
-
-def kiem_tra_thieu(df, ten_bang):
-    print(f"\n===== GIÁ TRỊ THIẾU: {ten_bang} =====")
-
-    ket_qua = df.isna().sum()
-
-    print(ket_qua[ket_qua > 0])
-
-    print("Tổng số ô thiếu:", int(df.isna().sum().sum()))
-
-
-# ==========================================
-# 5. KIỂM TRA TRÙNG LẶP
-# ==========================================
-
-def kiem_tra_trung(df, ten_bang, khoa):
-    print(f"\n===== TRÙNG LẶP: {ten_bang} =====")
-
-    print(
-        "Trùng toàn bộ dòng:",
-        int(df.duplicated().sum())
-    )
-
-    print(
-        "Trùng khóa:",
-        int(df.duplicated(subset=khoa).sum())
-    )
-
-
-# ==========================================
-# 6. KIỂM TRA GIÁ CỔ PHIẾU
-# ==========================================
-
-def kiem_tra_gia(df):
-    print("\n===== KIỂM TRA GIÁ CỔ PHIẾU =====")
-
-    cot_gia = [
-        "open",
-        "high",
-        "low",
-        "close",
-        "adjusted_close"
-    ]
-
-    for cot in cot_gia:
-        if cot in df.columns:
-            print(
-                f"{cot} <= 0:",
-                int((df[cot].dropna() <= 0).sum())
-            )
-
-    print(
-        "Khối lượng âm:",
-        int((df["volume"].dropna() < 0).sum())
-    )
-
-    loi_high_low = (
-        df["high"].notna()
-        & df["low"].notna()
-        & (df["high"] < df["low"])
-    )
-
-    print(
-        "High < Low:",
-        int(loi_high_low.sum())
-    )
-
-    loi_high_close = (
-        df["high"].notna()
-        & df["close"].notna()
-        & (df["high"] < df["close"])
-    )
-
-    print(
-        "High < Close:",
-        int(loi_high_close.sum())
-    )
-
-    loi_low_close = (
-        df["low"].notna()
-        & df["close"].notna()
-        & (df["low"] > df["close"])
-    )
-
-    print(
-        "Low > Close:",
-        int(loi_low_close.sum())
-    )
-
-
-# ==========================================
-# 7. KIỂM TRA ROE, ROA
-# ==========================================
-
-def kiem_tra_ty_le(df):
-    print("\n===== KIỂM TRA ROE, ROA =====")
-
-    for cot in ["roe", "roa"]:
-
-        if cot not in df.columns:
-            continue
-
-        print(f"\n{cot.upper()}")
-
-        print("Kiểu dữ liệu:", df[cot].dtype)
-
-        print("Giá trị nhỏ nhất:", df[cot].min())
-
-        print("Giá trị lớn nhất:", df[cot].max())
-
-        print(
-            "Số giá trị ngoài khoảng [-1, 1]:",
-            int((df[cot].abs() > 1).sum())
-        )
-
-
-# ==========================================
-# 8. KIỂM TRA DANH MỤC NGÂN HÀNG
-# ==========================================
-
-def kiem_tra_danh_muc(df):
-    print("\n===== DANH MỤC NGÂN HÀNG =====")
-
-    print(
-        "Mã ngân hàng trùng:",
-        int(df["symbol"].duplicated().sum())
-    )
-
-    print(
-        "Mã ngân hàng viết thường:",
-        int(
-            df["symbol"].dropna()
-            .ne(df["symbol"].dropna().str.upper())
-            .sum()
-        )
-    )
-
-    print(
-        "Mã ngân hàng có khoảng trắng:",
-        int(
-            df["symbol"].dropna()
-            .ne(df["symbol"].dropna().str.strip())
-            .sum()
-        )
-    )
-
-    print(
-        "Tên ngân hàng thiếu:",
-        int(df["name"].isna().sum())
-    )
-
-    print(
-        "Sàn giao dịch thiếu:",
-        int(df["exchange"].isna().sum())
-    )
-
-
-# ==========================================
-# 9. CHƯƠNG TRÌNH CHÍNH
-# ==========================================
-
-def main():
-
-    gia = doc_csv(
-        "gia_co_phieu_ngan_hang_sach.csv"
-    )
-
-    danh_muc = doc_csv(
-        "danh_muc_ngan_hang_icb_sach.csv"
-    )
-
-    bctc = doc_csv(
-        "bao_cao_tai_chinh_sach.csv"
-    )
-
-    # Chuyển ngày về datetime sau khi đọc CSV
-    gia["trading_date"] = pd.to_datetime(
-        gia["trading_date"],
-        errors="coerce"
-    )
-
-    # Kiểm tra kiểu dữ liệu
-    kiem_tra_kieu_du_lieu(
-        gia,
-        "Giá cổ phiếu",
+import pytest
+
+from src.co_phieu_ngan_hang.cau_hinh import CauHinh
+from src.co_phieu_ngan_hang.lam_sach import (
+    BoHopNhatDuLieu,
+    BoLamSachDuLieu,
+    lam_sach,
+    thong_ke_lam_sach,
+)
+from src.co_phieu_ngan_hang.lop_co_so import LoiDuLieuError
+
+
+def _tao_df_gia_mau() -> pd.DataFrame:
+    """Tao bang gia co phieu mau nho phuc vu kiem thu."""
+    return pd.DataFrame(
         {
-            "ticker": "string",
-            "trading_date": "datetime",
-            "open": "numeric",
-            "high": "numeric",
-            "low": "numeric",
-            "close": "numeric",
-            "volume": "numeric"
+            "ticker": [" vcb ", "VCB", "acb"],
+            "trading_date": ["2023-01-03", "2023-01-03", "2023-01-04"],
+            "open": [80000.0, 80.0, -5.0],
+            "high": [82000.0, 82.0, 23.0],
+            "low": [79500.0, 79.5, 21.0],
+            "close": [81500.0, None, 22.0],
+            "adjusted_close": [81500.0, 81.5, 22.0],
+            "volume": [1200000, 1200000, 500000],
         }
     )
 
-    kiem_tra_kieu_du_lieu(
-        bctc,
-        "Báo cáo tài chính",
+
+def test_lam_sach_binh_thuong() -> None:
+    """Kiem tra chuan hoa ma, quy doi don vi, khu trung va giu nguyen df goc."""
+    df_goc = _tao_df_gia_mau()
+    ban_sao_ban_dau = df_goc.copy()
+
+    df_sach = lam_sach(df_goc)
+
+    # Dam bao khong sua doi DataFrame truyen vao
+    pd.testing.assert_frame_equal(df_goc, ban_sao_ban_dau)
+    # Dong ACB gia am bi loai; 2 dong VCB trung giu lai dong du du lieu hon
+    assert len(df_sach) == 1
+    assert df_sach.loc[0, "ticker"] == "VCB"
+    assert df_sach.loc[0, "close"] == pytest.approx(81.5)
+
+
+def test_lam_sach_bang_rong() -> None:
+    """Ca bien 1: bang gia rong phat ngoai le LoiDuLieuError."""
+    df_rong = pd.DataFrame(
+        columns=[
+            "ticker",
+            "trading_date",
+            "open",
+            "high",
+            "low",
+            "close",
+            "adjusted_close",
+            "volume",
+        ]
+    )
+
+    with pytest.raises(LoiDuLieuError):
+        lam_sach(df_rong)
+
+
+def test_lam_sach_cot_toan_thieu() -> None:
+    """Ca bien 3: cot gia dong cua toan NaN phat ngoai le LoiDuLieuError."""
+    df_thieu = pd.DataFrame(
         {
-            "ticker": "string",
-            "year": "numeric",
-            "quarter": "numeric",
-            "roe": "numeric",
-            "roa": "numeric"
+            "ticker": ["VCB", "ACB"],
+            "trading_date": ["2023-01-03", "2023-01-04"],
+            "open": [80.0, 22.0],
+            "high": [82.0, 23.0],
+            "low": [79.0, 21.0],
+            "close": [None, None],
+            "adjusted_close": [81.0, 22.5],
+            "volume": [1000, 2000],
         }
     )
 
-    # Kiểm tra dữ liệu thiếu
-    kiem_tra_thieu(gia, "Giá cổ phiếu")
-    kiem_tra_thieu(bctc, "Báo cáo tài chính")
-    kiem_tra_thieu(danh_muc, "Danh mục ngân hàng")
+    with pytest.raises(LoiDuLieuError):
+        lam_sach(df_thieu)
 
-    # Kiểm tra trùng lặp
-    kiem_tra_trung(
-        gia,
-        "Giá cổ phiếu",
-        ["ticker", "trading_date"]
+
+def test_lam_sach_bat_bien_goi_hai_lan() -> None:
+    """Goi lam_sach(df) hai lan tren cung mot df cho hai ket qua bang nhau."""
+    df_goc = _tao_df_gia_mau()
+    kq1 = lam_sach(df_goc)
+    kq2 = lam_sach(df_goc)
+
+    pd.testing.assert_frame_equal(kq1, kq2)
+
+
+def test_thong_ke_lam_sach_so_lieu_tinh_tay() -> None:
+    """Kiem thu bat bien: doi chieu thong_ke_lam_sach voi so lieu tinh tay."""
+    truoc = pd.DataFrame(
+        {
+            "ticker": [" vcb ", "VCB", "ACB", "ACB"],
+            "trading_date": ["2023-01-03", "2023-01-03", "2023-01-04", "2023-01-04"],
+            "open": [80.0, 80.0, 22.0, 22.0],
+            "high": [82.0, 82.0, 23.0, 23.0],
+            "low": [79.0, 79.0, 21.0, 21.0],
+            "close": ["81.5", None, "loi_so", "22.5"],
+            "adjusted_close": [81.5, 81.5, 22.0, 22.5],
+            "volume": [1000, 1000, 2000, 2000],
+        }
+    )
+    # Dap so tinh tay tren bang `truoc`:
+    # - gia_tri_thieu = 1 (o close dong 2 la None)
+    # - ban_ghi_trung = 1 (dong 4 trung khoa (ACB, 2023-01-04) voi dong 3)
+    # - kieu_sai = 1 (chuoi "loi_so" o cot close dong 3)
+    # - danh_muc_chuan_hoa = 1 (o " vcb " o cot ticker dong 1)
+    sau = lam_sach(truoc)
+    tk = thong_ke_lam_sach(truoc, sau)
+
+    assert set(tk.keys()) == {
+        "gia_tri_thieu",
+        "ban_ghi_trung",
+        "kieu_sai",
+        "danh_muc_chuan_hoa",
+    }
+    assert tk["gia_tri_thieu"] == 1
+    assert tk["ban_ghi_trung"] == 1
+    assert tk["kieu_sai"] == 1
+    assert tk["danh_muc_chuan_hoa"] == 1
+
+
+def test_hop_nhat_ba_buoc() -> None:
+    """Kiem tra BoLamSachDuLieu va BoHopNhatDuLieu ghep du 4 bang."""
+    cfg = CauHinh.tu_tep()
+    ls = BoLamSachDuLieu(cfg)
+    hn = BoHopNhatDuLieu(ls, cfg)
+
+    gia = ls.lam_sach_gia(
+        pd.DataFrame(
+            {
+                "ticker": ["VPB"],
+                "trading_date": ["2023-01-03"],
+                "open": [18000.0],
+                "high": [19000.0],
+                "low": [17500.0],
+                "close": [18500.0],
+                "adjusted_close": [18500.0],
+                "volume": [1000000],
+            }
+        )
+    )
+    dm = ls.lam_sach_danh_muc(
+        pd.DataFrame(
+            {
+                "ticker": ["VPB"],
+                "bank_name": ["  VPBank  "],
+                "exchange": ["hose"],
+                "icb_code": ["8355"],
+                "icb_level_2": ["Ngan hang"],
+                "listing_date": ["2017-08-17"],
+            }
+        )
+    )
+    bctc = ls.lam_sach_bctc(
+        pd.DataFrame(
+            {
+                "ticker": ["VPB"],
+                "year": [2023],
+                "quarter": ["Q1"],
+                "total_assets": [650000.0],
+                "total_equity": [105000.0],
+                "profit_after_tax": [3200.0],
+                "roe": [6.22],
+                "roa": [0.74],
+            }
+        )
+    )
+    tt = ls.lam_sach_thi_truong(
+        pd.DataFrame(
+            {
+                "index_ticker": ["VNINDEX"],
+                "trading_date": ["2023-01-03"],
+                "index_close": [1043.9],
+                "index_volume": [520000000],
+            }
+        )
     )
 
-    kiem_tra_trung(
-        bctc,
-        "Báo cáo tài chính",
-        ["ticker", "year", "quarter"]
-    )
-
-    kiem_tra_trung(
-        danh_muc,
-        "Danh mục ngân hàng",
-        ["symbol"]
-    )
-
-    # Kiểm tra giá
-    kiem_tra_gia(gia)
-
-    # Kiểm tra ROE, ROA
-    kiem_tra_ty_le(bctc)
-
-    # Kiểm tra danh mục
-    kiem_tra_danh_muc(danh_muc)
-
-
-if __name__ == "__main__":
-    main()
+    df_gop = hn.hop_nhat(gia, dm, bctc, tt)
+    assert len(df_gop) == 1
+    assert df_gop.loc[0, "close"] == pytest.approx(18.5)
+    assert df_gop.loc[0, "bank_name"] == "VPBank"
+    assert df_gop.loc[0, "roe"] == pytest.approx(0.0622)
+    assert df_gop.loc[0, "roa"] == pytest.approx(0.0074)
+    assert df_gop.loc[0, "index_close"] == pytest.approx(1043.9)
