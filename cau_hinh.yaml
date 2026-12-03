@@ -1,43 +1,108 @@
+thong_tin_nhom:
+  nhom: "17"
+  thanh_vien:
+    - "MSSV_1"
+    - "MSSV_2"
+    - "MSSV_3"
+  cau_hoi: >
+    Muc do bien dong gia co phieu cua cac ngan hang thay doi nhu the nao qua
+    tung nam giai doan 2020-2024, va bien dong do co moi lien he nhu the nao
+    voi quy mo, kha nang sinh loi cua ngan hang?
+
+nguon_du_lieu:
+  - ten: "Gia co phieu ngan hang theo ngay"
+    loai: "csv"
+    duong_dan: "data/raw/gia_co_phieu_ngan_hang.csv"
+  - ten: "Danh muc ngan hang va nganh ICB"
+    loai: "csv"
+    duong_dan: "data/raw/danh_muc_ngan_hang_icb.csv"
+  - ten: "Bao cao tai chinh ngan hang theo quy"
+    loai: "csv"
+    duong_dan: "data/raw/bao_cao_tai_chinh.csv"
+  - ten: "Chi so thi truong theo ngay"
+    loai: "csv"
+    duong_dan: "data/raw/chi_so_thi_truong.csv"
+
 duong_dan:
-  thu_muc_tho: "data/raw"
-  danh_muc: "data/external/danh_muc_ngan_hang_icb.csv"
-  du_lieu_sach: "data/processed/ngan_hang_sach.csv"
+  gia_co_phieu: "data/raw/gia_co_phieu_ngan_hang.csv"
+  danh_muc_ngan_hang: "data/raw/danh_muc_ngan_hang_icb.csv"
+  bao_cao_tai_chinh: "data/raw/bao_cao_tai_chinh.csv"
+  chi_so_thi_truong: "data/raw/chi_so_thi_truong.csv"
+  thu_muc_interim: "data/interim"
+  thu_muc_processed: "data/processed"
+  thu_muc_ket_qua: "ket_qua"
   thu_muc_hinh: "ket_qua/hinh"
   thu_muc_bang: "ket_qua/bang"
-  tom_tat: "ket_qua/tom_tat.json"
-  nhat_ky: "ket_qua/nhat_ky.log"
+  tep_tom_tat: "ket_qua/tom_tat.json"
+  tep_nhat_ky: "ket_qua/nhat_ky.log"
 
-tham_so:
-  seed: 36676767
-  nguong_don_vi_gia: 1000
-  tu_ngay: "2020-01-01"
-  den_ngay: "2024-12-31"
+anh_xa_cot:
+  danh_muc_ngan_hang:
+    symbol: "ticker"
+    name: "bank_name"
+    icb_level4: "icb_code"
+    icb_name2: "icb_level_2"
+  chi_so_thi_truong:
+    ticker: "index_ticker"
+    date: "trading_date"
+    close: "index_close"
+    volume: "index_volume"
 
-ma_ngan_hang:
-  - ACB
-  - BID
-  - CTG
-  - EIB
-  - HDB
-  - LPB
-  - MBB
-  - MSB
-  - OCB
-  - SSB
-  - SHB
-  - STB
-  - TCB
-  - TPB
-  - VCB
-  - VIB
-  - VPB
-  - BAB
-  - NVB
-  - ABB
-  - BVB
-  - KLB
-  - NAB
-  - PGB
-  - SGB
-  - VAB
-  - VBB
+cot_bat_buoc:
+  gia_co_phieu:
+    - "ticker"
+    - "trading_date"
+    - "open"
+    - "high"
+    - "low"
+    - "close"
+    - "adjusted_close"
+    - "volume"
+  danh_muc_ngan_hang:
+    - "ticker"
+    - "bank_name"
+    - "exchange"
+    - "icb_code"
+    - "icb_level_2"
+    - "listing_date"
+  bao_cao_tai_chinh:
+    - "ticker"
+    - "year"
+    - "quarter"
+    - "total_assets"
+    - "total_equity"
+    - "profit_after_tax"
+    - "roe"
+    - "roa"
+  chi_so_thi_truong:
+    - "index_ticker"
+    - "trading_date"
+    - "index_close"
+    - "index_volume"
+
+lam_sach:
+  nam_bat_dau: 2020
+  nam_ket_thuc: 2024
+  san_hop_le:
+    - "HOSE"
+    - "HNX"
+    - "UPCOM"
+  chuan_hoa_san:
+    "UPCoM": "UPCOM"
+    "upcom": "UPCOM"
+    "hose": "HOSE"
+    "hnx": "HNX"
+    "HSX": "HOSE"
+  anh_xa_chi_so_sang_san:
+    "VNINDEX": "HOSE"
+    "HNXINDEX": "HNX"
+    "UPCOMINDEX": "UPCOM"
+  nguong_quy_doi_gia: 100.0
+  nguong_don_vi_vnd: 100000000000.0
+  gia_toi_thieu: 0.0
+  khoi_luong_toi_thieu: 0.0
+
+phan_tich:
+  seed: 20262
+  so_ngan_hang_top: 10
+  dpi_bieu_do: 150
