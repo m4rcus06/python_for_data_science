@@ -1,14 +1,17 @@
 import argparse
 import logging
 import sys
-from pathlib import Path
-
+import time
 import pandas as pd
+
+from pathlib import Path
 
 from src.co_phieu_ngan_hang.cau_hinh import CauHinh
 from src.co_phieu_ngan_hang.lam_sach import BoHopNhatDuLieu, BoLamSachDuLieu
-from src.co_phieu_ngan_hang.lop_co_so import LoiDuAnError
+from src.co_phieu_ngan_hang.lop_co_so import LoiDuAnError, LoiDuLieuError
 from src.co_phieu_ngan_hang.nap import tao_bo_nap_tat_ca
+from src.co_phieu_ngan_hang.phan_tich import BoPhanTichNganHang, BoTinhChiSoTaiChinh, BoXuatKetQua
+
 
 
 def thiet_lap_nhat_ky(duong_dan_log: Path) -> logging.Logger:
@@ -98,8 +101,81 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
         df_gop.shape,
         hn.thong_ke_khop,
     )
-    print("[xong] lam-sach")
+    print("[successful] lam-sach")
 
+def chay_nap(cfg: CauHinh, logger: logging.Logger) -> None:
+    """Doc 4 tep tho trong data/raw/, kiem tra cot va luu tam vao data/interim/."""
+    logger.info("Bat dau giai doan nap")
+    thu_muc_interim = Path(cfg.duong_dan.get("interim", "data/interim"))
+    thu_muc_interim.mkdir(parents=True, exist_ok=True)
+
+    bo_nap_dict = tao_bo_nap_tat_ca(cfg)
+    for ten_nguon, bo_nap in bo_nap_dict.items():
+        df = bo_nap.nap()
+        logger.info("Da nap %s: %d dong, %d cot", ten_nguon, len(df), len(df.columns))
+        df.to_csv(
+            thu_muc_interim / f"{ten_nguon}_tho.csv",
+            index=False,
+            encoding="utf-8-sig",
+        )
+
+    print("[successful] nap")
+
+def chay_phan_tich(cfg: CauHinh, logger: logging.Logger) -> None:
+    """Tinh chi so, phan tich 4 nhanh va xuat bang CSV + tom_tat.json."""
+    bat_dau = time.perf_counter()
+    logger.info("Bat dau giai doan phan-tich")
+
+    thu_muc_proc = Path(cfg.duong_dan.get("processed", "data/processed"))
+    tep_tong_hop = thu_muc_proc / "du_lieu_tong_hop_2020_2024.csv"
+    if not tep_tong_hop.exists():
+        raise LoiDuLieuError(
+            f"Khong tim thay {tep_tong_hop}. Hay chay '--giai-doan lam-sach' truoc."
+        )
+
+    df_gop = pd.read_csv(tep_tong_hop, low_memory=False)
+    bo_tinh = BoTinhChiSoTaiChinh(cfg)
+    bo_phan_tich = BoPhanTichNganHang(bo_tinh, cfg)
+    ket_qua = bo_phan_tich.tra_loi_cau_hoi(df_gop)
+
+    bo_xuat = BoXuatKetQua(cfg)
+    ds_bang = bo_xuat.xuat_bang_csv(ket_qua)
+
+    # Doc them thong ke tu bao_cao_thong_ke_lam_sach.csv (neu co) de dien tom_tat.json
+    so_dong_tho = 0
+    so_dong_sach = len(df_gop)
+    thong_ke_ls = {
+        "gia_tri_thieu": 0,
+        "ban_ghi_trung": 0,
+        "kieu_sai": 0,
+        "danh_muc_chuan_hoa": 0,
+    }
+    tep_tk = thu_muc_proc / "bao_cao_thong_ke_lam_sach.csv"
+    if tep_tk.exists():
+        df_tk = pd.read_csv(tep_tk)
+        bang_goc = df_tk[~df_tk["bang"].str.startswith("chi_tiet_loi:", na=False)]
+        so_dong_tho = int(bang_goc["so_dong_vao"].sum())
+        for khoa in thong_ke_ls:
+            if khoa in bang_goc.columns:
+                thong_ke_ls[khoa] = int(bang_goc[khoa].sum())
+
+    thoi_gian = time.perf_counter() - bat_dau
+    tep_json = bo_xuat.xuat_tom_tat_json(
+        ket_qua=ket_qua,
+        ds_bang=ds_bang,
+        so_dong_tho=so_dong_tho,
+        so_dong_sach=so_dong_sach,
+        thong_ke_ls=thong_ke_ls,
+        thoi_gian_giay=thoi_gian,
+    )
+
+    logger.info(
+        "Hoan tat phan-tich | Xuat %d bang CSV va %s | Tom tat: %s",
+        len(ds_bang),
+        tep_json,
+        ket_qua["tom_tat_so"],
+    )
+    print("[xong] phan-tich")
 
 def main() -> None:
     """Phan tich tham so dong lenh va dieu phoi cac giai doan."""
@@ -124,6 +200,10 @@ def main() -> None:
 
         if args.giai_doan == "lam-sach":
             chay_lam_sach(cfg, logger)
+        elif args.giai_doan == "nap":
+            chay_nap(cfg, logger)
+        elif args.giai_doan == "phan-tich":
+            chay_phan_tich(cfg, logger)
         else:
             print(f"[thong-bao] Giai doan '{args.giai_doan}' se duoc bo sung o buoc tiep theo.")
     except LoiDuAnError as err:
