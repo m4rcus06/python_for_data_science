@@ -193,12 +193,10 @@ class BoLamSachDuLieu:
         self._dong_loi["gia_ngoai_pham_vi"] = kq[~hop_le_khoa].copy()
         kq = kq[hop_le_khoa].copy()
 
-        # Quy doi don vi: gia ghi theo VND (> nguong_gia) chia 1000 ve nghin VND
         for cot in cot_gia:
             if cot in kq.columns:
                 kq[cot] = kq[cot].where(kq[cot] <= nguong_gia, kq[cot] / 1000.0)
 
-        # Khu trung lap theo (ticker, trading_date), uu tien ban ghi it NaN hon
         kq["_so_thieu"] = kq.isna().sum(axis=1)
         kq = kq.sort_values(["ticker", "trading_date", "_so_thieu"])
         trung = kq.duplicated(subset=["ticker", "trading_date"], keep="first")
@@ -287,7 +285,6 @@ class BoLamSachDuLieu:
             if cot in kq.columns:
                 kq[cot] = self.chuan_hoa_so(kq[cot])
 
-        # Quy doi cac dong ghi theo VND ve trieu VND
         if "total_assets" in kq.columns:
             ghi_vnd = kq["total_assets"] > nguong_ts
             for cot in cot_tien:
@@ -396,7 +393,6 @@ class BoLamSachDuLieu:
         """
         df = truoc.copy()
 
-        # 1. Thong ke gia tri thieu da xu ly
         index_chung = truoc.index.intersection(sau.index)
         cot_chung = truoc.columns.intersection(sau.columns)
 
@@ -407,9 +403,7 @@ class BoLamSachDuLieu:
             (goc.isna() & sach.notna()).sum().sum()
         )
 
-        # 2. Chuan hoa du lieu so va ngay, dong thoi dem kieu sai
         kieu_sai = 0
-
         cot_so = [
             "open", "high", "low", "close",
             "adjusted_close", "volume", "year",
@@ -431,7 +425,6 @@ class BoLamSachDuLieu:
                     (truoc[cot].notna() & df[cot].isna()).sum()
                 )
 
-        # 3. Chuan hoa khoa
         for cot in ["ticker", "index_ticker"]:
             if cot in df.columns:
                 df[cot] = self.chuan_hoa_ma(df[cot])
@@ -443,7 +436,6 @@ class BoLamSachDuLieu:
                 errors="coerce",
             )
 
-        # 4. Kiem tra trung lap theo khoa cua tung bang
         cac_khoa = [
             ["ticker", "year", "quarter"],
             ["index_ticker", "trading_date"],
@@ -457,10 +449,7 @@ class BoLamSachDuLieu:
         )
 
         ban_ghi_trung = int(df.duplicated(subset=khoa).sum())
-
-        # 5. Thong ke danh muc da chuan hoa
         danh_muc_chuan_hoa = 0
-
         for cot in ["ticker", "index_ticker", "exchange"]:
             if cot in cot_chung:
                 a = goc[cot].astype("string")
@@ -552,7 +541,6 @@ class BoHopNhatDuLieu:
         df["year"] = df["trading_date"].dt.year
         df["quarter"] = df["trading_date"].dt.quarter
 
-        # Buoc 1: Gia + Danh muc ngan hang theo ticker
         cot_dm = [
             c
             for c in ["ticker", "bank_name", "exchange", "icb_code", "icb_level_2", "listing_date"]
@@ -561,8 +549,6 @@ class BoHopNhatDuLieu:
         df = df.merge(danh_muc[cot_dm], on="ticker", how="left")
         self._thong_ke_khop["khong_khop_danh_muc"] = int(df["exchange"].isna().sum())
 
-        ### CAN XU LI BUOC 2
-        # Buoc 2: + Bao cao tai chinh theo (ticker, year, quarter)
         cot_bctc = [
             c
             for c in [
@@ -577,7 +563,6 @@ class BoHopNhatDuLieu:
             ]
             if c in bctc.columns
         ]
-
         df = df.merge(
             bctc[cot_bctc],
             on=["ticker", "year", "quarter"],
@@ -587,21 +572,14 @@ class BoHopNhatDuLieu:
         )
 
         co_bctc = df["_ghep_bctc"].eq("both")
-
-        # Dem so dong khong tim thay BCTC tuong ung
         self._thong_ke_khop["khong_khop_bctc"] = int(
             (~co_bctc).sum()
         )
-
-        # Dem so dong khop BCTC nhung thieu tong tai san
         self._thong_ke_khop["khop_nhung_thieu_tai_san"] = int(
             (co_bctc & df["total_assets"].isna()).sum()
         )
 
-        # Xoa cot tam dung de kiem tra ghep
         df = df.drop(columns="_ghep_bctc")
-
-        # Buoc 3: + Chi so thi truong theo (exchange, trading_date)
         cot_tt = [
             c
             for c in ["exchange", "trading_date", "index_close", "index_change_pct", "index_volume"]
