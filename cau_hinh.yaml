@@ -97,7 +97,7 @@ lam_sach:
     "VNINDEX": "HOSE"
     "HNXINDEX": "HNX"
     "UPCOMINDEX": "UPCOM"
-  nguong_quy_doi_gia: 100.0
+  nguong_quy_doi_gia: 999.0
   nguong_don_vi_vnd: 100000000000.0
   gia_toi_thieu: 0.0
   khoi_luong_toi_thieu: 0.0
