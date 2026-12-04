@@ -84,7 +84,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     elif "index_change" in cot_co:
         bo_nap = NapChiSoThiTruong(tep, cfg.cot_bat_buoc["chi_so_thi_truong"], cfg.anh_xa_cot.get("chi_so_thi_truong"))
     elif "quarter" in cot_co:
-        bo_nap = NapBaoCaoTaiChinh(tep, cfg.cot_bat_buoc["bao_cao_tai_ching"], cfg.anh_xa_cot.get("bao_cao_tai_chinh"))
+        bo_nap = NapBaoCaoTaiChinh(tep, cfg.cot_bat_buoc["bao_cao_tai_chinh"], cfg.anh_xa_cot.get("bao_cao_tai_chinh"))
     else:
         bo_nap = NapGiaCoPhieu(tep, cfg.cot_bat_buoc["gia_co_phieu"], cfg.anh_xa_cot.get("gia_co_phieu"))
     return bo_nap.nap()

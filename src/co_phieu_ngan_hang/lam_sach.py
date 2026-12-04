@@ -1,10 +1,10 @@
 """Mo-dun lam sach va hop nhat du lieu cho 4 nguon du lieu ngan hang."""
 
+import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import LoiDuLieuError
-
 
 class BoLamSachDuLieu:
     """Chuan hoa va lam sach tung bang du lieu ma khong bien doi bang goc.
@@ -98,8 +98,15 @@ class BoLamSachDuLieu:
         """
         if pd.api.types.is_datetime64_any_dtype(cot):
             return pd.to_datetime(cot, errors="coerce")
+
         chuoi = cot.astype("string").str.strip()
-        return pd.to_datetime(chuoi, format="%Y-%m-%d", errors="coerce")
+        ngay = pd.to_datetime(chuoi, format="%Y-%m-%d", errors="coerce")
+        con_thieu = ngay.isna()
+
+        ngay.loc[con_thieu] = pd.to_datetime(
+            chuoi.loc[con_thieu], format="%d/%m/%Y", errors="coerce"
+        )
+        return ngay
 
     @staticmethod
     def chuan_hoa_so(cot: pd.Series) -> pd.Series:
@@ -124,43 +131,27 @@ class BoLamSachDuLieu:
         return pd.to_numeric(chuoi, errors="coerce")
 
     @staticmethod
-    def chuan_hoa_cap_ty_le(
-        cot_roe: pd.Series, cot_roa: pd.Series
+    def tinh_cap_ty_le(
+        profit_after_tax: pd.Series,
+        total_equity: pd.Series,
+        total_assets: pd.Series
     ) -> tuple[pd.Series, pd.Series]:
-        """Chuan hoa cap chi so ROE va ROA ve dang thap phan thong nhat.
+        """Tinh lai ROE va ROA ve dang thap phan.
 
-        Tham so:
-            cot_roe: cot ty suat sinh loi tren von chu so huu (ROE).
-            cot_roa: cot ty suat sinh loi tren tai san (ROA).
+        Cong thuc:
+            ROE = profit_after_tax / total_equity.
+            ROA = profit_after_tax / total_assets.
 
-        Tra ve:
-            Bo hai Series (roe, roa) da quy doi ve dang thap phan.
-
-        Ngoai le:
-            Khong phat ngoai le.
+        Ghi chu:
+            Su dung von chu so huu va tong tai san cuoi ky
+            thay vi gia tri binh quan.
+            Mau so bang 0 hoac du lieu bi thieu cho ket qua NaN.
         """
-        chuoi_roe = cot_roe.astype("string").str.strip()
-        chuoi_roa = cot_roa.astype("string").str.strip()
 
-        co_phan_tram = (
-            chuoi_roe.str.contains("%", na=False)
-            | chuoi_roa.str.contains("%", na=False)
-        )
+        roe = profit_after_tax / total_equity.replace(0, np.nan)
+        roa = profit_after_tax / total_assets.replace(0, np.nan)
 
-        roe_so = pd.to_numeric(
-            chuoi_roe.str.replace("%", "", regex=False).str.replace(",", "", regex=False),
-            errors="coerce",
-        )
-        roa_so = pd.to_numeric(
-            chuoi_roa.str.replace("%", "", regex=False).str.replace(",", "", regex=False),
-            errors="coerce",
-        )
-
-        # Dua vao ROE lam moc (vi ROE ngan hang luon lon hon ROA ~10-15 lan)
-        can_chia_100 = co_phan_tram | (roe_so.abs() > 1.0)
-        roe_so = roe_so.where(~can_chia_100, roe_so / 100.0)
-        roa_so = roa_so.where(~can_chia_100, roa_so / 100.0)
-        return roe_so, roa_so
+        return roe, roa
 
     def lam_sach_gia(self, df: pd.DataFrame) -> pd.DataFrame:
         """Loc giai doan cau hinh, doi don vi VND -> nghin VND, khu trung, loai sai OHLC.
@@ -180,7 +171,7 @@ class BoLamSachDuLieu:
         ts = self._cau_hinh.lam_sach
         nam_bd = int(ts.get("nam_bat_dau", 2020))
         nam_kt = int(ts.get("nam_ket_thuc", 2024))
-        nguong_gia = float(ts.get("nguong_don_vi_gia", 500.0))
+        nguong_gia = float(ts.get("nguong_quy_doi_gia", 500.0))
 
         kq = df.copy()
         kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
@@ -281,7 +272,7 @@ class BoLamSachDuLieu:
         ts = self._cau_hinh.lam_sach
         nam_bd = int(ts.get("nam_bat_dau", 2020))
         nam_kt = int(ts.get("nam_ket_thuc", 2024))
-        nguong_ts = float(ts.get("nguong_tai_san_vnd", 1e11))
+        nguong_ts = float(ts.get("nguong_don_vi_vnd", 1e11))
 
         kq = df.copy()
         kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
@@ -304,7 +295,7 @@ class BoLamSachDuLieu:
                     kq.loc[ghi_vnd, cot] = kq.loc[ghi_vnd, cot] / 1_000_000.0
 
         if {"roe", "roa"}.issubset(kq.columns):
-            kq["roe"], kq["roa"] = self.chuan_hoa_cap_ty_le(kq["roe"], kq["roa"])
+            kq["roe"], kq["roa"] = self.tinh_cap_ty_le(kq["profit_after_tax"], kq["total_equity"], kq["total_assets"])
 
         hop_le = (
             kq["ticker"].notna()
@@ -384,47 +375,100 @@ class BoLamSachDuLieu:
 
         return kq
 
-    def thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
-        """Thong ke so luong khuyet tat da xu ly giua hai phien ban du lieu.
+
+    ### CAN XU LI
+    def thong_ke(
+        self, truoc: pd.DataFrame, sau: pd.DataFrame
+    ) -> dict[str, int]:
+        """Thong ke khuyet tat va ket qua lam sach du lieu.
 
         Tham so:
             truoc: bang du lieu tho truoc khi lam sach.
             sau: bang du lieu sach sau khi xu ly.
 
         Tra ve:
-            Tu dien co dung 4 khoa: gia_tri_thieu, ban_ghi_trung,
+            Tu dien co 4 khoa: gia_tri_thieu, ban_ghi_trung,
             kieu_sai, danh_muc_chuan_hoa.
 
-        Ngoai le:
-            Khong phat ngoai le.
+        Tien dieu kien:
+            Ten cot da duoc thong nhat.
+            Index goc duoc giu nguyen sau khi lam sach.
         """
-        gia_tri_thieu = int(truoc.isna().sum().sum())
+        df = truoc.copy()
 
-        if {"ticker", "trading_date"}.issubset(truoc.columns):
-            ban_ghi_trung = int(
-                truoc.duplicated(subset=["ticker", "trading_date"]).sum()
-            )
-        elif "ticker" in truoc.columns:
-            ban_ghi_trung = int(truoc.duplicated(subset=["ticker"]).sum())
-        else:
-            ban_ghi_trung = int(truoc.duplicated().sum())
+        # 1. Thong ke gia tri thieu da xu ly
+        index_chung = truoc.index.intersection(sau.index)
+        cot_chung = truoc.columns.intersection(sau.columns)
 
+        goc = truoc.loc[index_chung, cot_chung]
+        sach = sau.loc[index_chung, cot_chung]
+
+        gia_tri_thieu = int(
+            (goc.isna() & sach.notna()).sum().sum()
+        )
+
+        # 2. Chuan hoa du lieu so va ngay, dong thoi dem kieu sai
         kieu_sai = 0
-        for cot in ["open", "high", "low", "close", "adjusted_close", "volume"]:
-            if cot in truoc.columns:
-                ep = self.chuan_hoa_so(truoc[cot])
-                kieu_sai += int((truoc[cot].notna() & ep.isna()).sum())
-        if "trading_date" in truoc.columns:
-            ep_ngay = self.chuan_hoa_ngay(truoc["trading_date"])
-            kieu_sai += int((truoc["trading_date"].notna() & ep_ngay.isna()).sum())
 
+        cot_so = [
+            "open", "high", "low", "close",
+            "adjusted_close", "volume", "year",
+            "total_assets", "total_equity", "profit_after_tax",
+            "index_close", "index_volume", "index_change_pct",
+        ]
+
+        for cot in cot_so:
+            if cot in df.columns:
+                df[cot] = self.chuan_hoa_so(df[cot])
+                kieu_sai += int(
+                    (truoc[cot].notna() & df[cot].isna()).sum()
+                )
+
+        for cot in ["trading_date", "listing_date"]:
+            if cot in df.columns:
+                df[cot] = self.chuan_hoa_ngay(df[cot])
+                kieu_sai += int(
+                    (truoc[cot].notna() & df[cot].isna()).sum()
+                )
+
+        # 3. Chuan hoa khoa
+        for cot in ["ticker", "index_ticker"]:
+            if cot in df.columns:
+                df[cot] = self.chuan_hoa_ma(df[cot])
+
+        if "quarter" in df.columns:
+            df["quarter"] = pd.to_numeric(
+                df["quarter"].astype("string").str.strip().str.upper()
+                .str.replace(r"^Q([1-4])$", r"\1", regex=True),
+                errors="coerce",
+            )
+
+        # 4. Kiem tra trung lap theo khoa cua tung bang
+        cac_khoa = [
+            ["ticker", "year", "quarter"],
+            ["index_ticker", "trading_date"],
+            ["ticker", "trading_date"],
+            ["ticker"],
+        ]
+
+        khoa = next(
+            (k for k in cac_khoa if set(k).issubset(df.columns)),
+            None,
+        )
+
+        ban_ghi_trung = int(df.duplicated(subset=khoa).sum())
+
+        # 5. Thong ke danh muc da chuan hoa
         danh_muc_chuan_hoa = 0
-        for cot_dm in ["ticker", "exchange"]:
-            if cot_dm in truoc.columns:
-                goc = truoc[cot_dm].astype("string")
-                chuan = self.chuan_hoa_ma(truoc[cot_dm])
-                thay_doi = goc.notna() & chuan.notna() & (goc != chuan)
-                danh_muc_chuan_hoa += int(thay_doi.sum())
+
+        for cot in ["ticker", "index_ticker", "exchange"]:
+            if cot in cot_chung:
+                a = goc[cot].astype("string")
+                b = sach[cot].astype("string")
+
+                danh_muc_chuan_hoa += int(
+                    (a.notna() & b.notna() & a.ne(b)).sum()
+                )
 
         return {
             "gia_tri_thieu": gia_tri_thieu,
@@ -517,6 +561,7 @@ class BoHopNhatDuLieu:
         df = df.merge(danh_muc[cot_dm], on="ticker", how="left")
         self._thong_ke_khop["khong_khop_danh_muc"] = int(df["exchange"].isna().sum())
 
+        ### CAN XU LI BUOC 2
         # Buoc 2: + Bao cao tai chinh theo (ticker, year, quarter)
         cot_bctc = [
             c
@@ -532,8 +577,29 @@ class BoHopNhatDuLieu:
             ]
             if c in bctc.columns
         ]
-        df = df.merge(bctc[cot_bctc], on=["ticker", "year", "quarter"], how="left")
-        self._thong_ke_khop["khong_khop_bctc"] = int(df["total_assets"].isna().sum())
+
+        df = df.merge(
+            bctc[cot_bctc],
+            on=["ticker", "year", "quarter"],
+            how="left",
+            validate="many_to_one",
+            indicator="_ghep_bctc",
+        )
+
+        co_bctc = df["_ghep_bctc"].eq("both")
+
+        # Dem so dong khong tim thay BCTC tuong ung
+        self._thong_ke_khop["khong_khop_bctc"] = int(
+            (~co_bctc).sum()
+        )
+
+        # Dem so dong khop BCTC nhung thieu tong tai san
+        self._thong_ke_khop["khop_nhung_thieu_tai_san"] = int(
+            (co_bctc & df["total_assets"].isna()).sum()
+        )
+
+        # Xoa cot tam dung de kiem tra ghep
+        df = df.drop(columns="_ghep_bctc")
 
         # Buoc 3: + Chi so thi truong theo (exchange, trading_date)
         cot_tt = [

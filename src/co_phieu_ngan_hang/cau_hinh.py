@@ -26,8 +26,8 @@ class CauHinh:
         try:
             with tep.open("r", encoding="utf-8") as f:
                 du_lieu = yaml.safe_load(f)
-        except yaml.YAMLERROR as e:
-            raise LoiCauHinhError("Loi cu phap yaml trong {tep}: {e}") from e
+        except yaml.YAMLError as e:
+            raise LoiCauHinhError(f"Loi cu phap yaml trong {tep}: {e}") from e
 
         if not isinstance(du_lieu, dict):
             raise LoiCauHinhError("Du lieu bat buoc la dict")

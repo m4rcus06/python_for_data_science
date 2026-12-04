@@ -43,7 +43,7 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
     hn = BoHopNhatDuLieu(ls, cfg)
     df_gop = hn.hop_nhat(gia, dm, bctc, tt)
 
-    thu_muc_ra = Path(cfg.duong_dan.get("processed", "data/processed"))
+    thu_muc_ra = Path(cfg.duong_dan.get("thu_muc_processed", "data/processed"))
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
 
     # 1-4. Xuat 4 tep sach rieng le
@@ -106,7 +106,7 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
 def chay_nap(cfg: CauHinh, logger: logging.Logger) -> None:
     """Doc 4 tep tho trong data/raw/, kiem tra cot va luu tam vao data/interim/."""
     logger.info("Bat dau giai doan nap")
-    thu_muc_interim = Path(cfg.duong_dan.get("interim", "data/interim"))
+    thu_muc_interim = Path(cfg.duong_dan.get("thu_muc_interim", "data/interim"))
     thu_muc_interim.mkdir(parents=True, exist_ok=True)
 
     bo_nap_dict = tao_bo_nap_tat_ca(cfg)
@@ -195,7 +195,7 @@ def main() -> None:
 
     try:
         cfg = CauHinh.tu_tep(args.cau_hinh)
-        thu_muc_kq = Path(cfg.duong_dan.get("ket_qua", "ket_qua"))
+        thu_muc_kq = Path(cfg.duong_dan.get("thu_muc_ket_qua", "ket_qua"))
         logger = thiet_lap_nhat_ky(thu_muc_kq / "nhat_ky.log")
 
         if args.giai_doan == "lam-sach":

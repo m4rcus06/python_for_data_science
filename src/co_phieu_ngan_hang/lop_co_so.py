@@ -52,7 +52,7 @@ class BoNapDuLieu(ABC):
         if df.empty:
             raise LoiDuLieuError(f"tep khong ton tai (Raise tu BoNapDuLieu/chuan_hoa_va_kt).")
         kq = df.copy()
-        kq.columns = [str(c).strip() for c in kq.columns]
+        kq.columns = [str(c).strip().lower() for c in kq.columns]
         
         if self._anh_xa_cot:
             kq = kq.rename(columns=self._anh_xa_cot)
