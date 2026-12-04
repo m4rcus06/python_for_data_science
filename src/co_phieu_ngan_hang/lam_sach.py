@@ -153,7 +153,7 @@ class BoLamSachDuLieu:
 
         return roe, roa
 
-    def lam_sach_gia(self, df: pd.DataFrame) -> pd.DataFrame:
+    def lam_sach_gia(self, df: pd.DataFrame, loc_nam: bool = True) -> pd.DataFrame:
         """Loc giai doan cau hinh, doi don vi VND -> nghin VND, khu trung, loai sai OHLC.
 
         Tham so:
@@ -165,8 +165,9 @@ class BoLamSachDuLieu:
         Ngoai le:
             LoiDuLieuError: khi bang rong hoac cot khoa chinh toan gia tri thieu.
         """
-        if df.empty or df["ticker"].isna().all() or df["close"].isna().all():
-            raise LoiDuLieuError("Bang gia co phieu rong hoac thieu toan bo ma/gia.")
+        cot_kiem_tra = ["ticker", "trading_date", "open", "high", "low", "close", "volume"]
+        if df.empty or any( c in df.columns and df[c].isna().all() for c in cot_kiem_tra):
+            raise LoiDuLieuError("Bang gia co phieu rong hoac co cot trong yeu toan thieu.")
 
         ts = self._cau_hinh.lam_sach
         nam_bd = int(ts.get("nam_bat_dau", 2020))
@@ -188,8 +189,10 @@ class BoLamSachDuLieu:
             kq["ticker"].notna()
             & (kq["ticker"] != "")
             & kq["trading_date"].notna()
-            & kq["trading_date"].dt.year.between(nam_bd, nam_kt)
         )
+        if loc_nam:
+            hop_le_khoa = hop_le_khoa & kq["trading_date"].dt.year.between(nam_bd, nam_kt)
+
         self._dong_loi["gia_ngoai_pham_vi"] = kq[~hop_le_khoa].copy()
         kq = kq[hop_le_khoa].copy()
 
@@ -291,8 +294,10 @@ class BoLamSachDuLieu:
                 if cot in kq.columns:
                     kq.loc[ghi_vnd, cot] = kq.loc[ghi_vnd, cot] / 1_000_000.0
 
-        if {"roe", "roa"}.issubset(kq.columns):
-            kq["roe"], kq["roa"] = self.tinh_cap_ty_le(kq["profit_after_tax"], kq["total_equity"], kq["total_assets"])
+        if {"profit_after_tax", "total_equity", "total_assets"}.issubset(kq.columns):
+            kq["roe"], kq["roa"] = self.tinh_cap_ty_le(
+                kq["profit_after_tax"], kq["total_equity"], kq["total_assets"]
+            )
 
         hop_le = (
             kq["ticker"].notna()
@@ -604,7 +609,7 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         LoiDuLieuError: khi bang rong hoac cot khoa chinh toan gia tri thieu.
     """
     bo_lam_sach = BoLamSachDuLieu(CauHinh.tu_tep())
-    return bo_lam_sach.lam_sach_gia(df)
+    return bo_lam_sach.lam_sach_gia(df, loc_nam = False)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:

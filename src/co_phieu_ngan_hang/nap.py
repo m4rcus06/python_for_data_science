@@ -55,17 +55,6 @@ class NapChiSoThiTruong(BoNapDuLieu):
         df = doc_csv(self._duong_dan)
         return self.chuan_hoa_va_kt(df)
 
-def tao_bo_nap_tat_ca(cau_hinh: CauHinh) -> dict[str, BoNapDuLieu]:
-    """Tao ra 4 bo nap du lieu tuong ung voi tung loai du lieu"""
-    dd = cau_hinh.duong_dan
-    cot = cau_hinh.cot_bat_buoc
-    ax = cau_hinh.anh_xa_cot
-
-    return {"gia_co_phieu": NapGiaCoPhieu(dd["gia_co_phieu"], cot["gia_co_phieu"], ax.get("gia_co_phieu")),
-            "danh_muc_ngan_hang": NapDanhMucNganHang(dd["danh_muc_ngan_hang"], cot["danh_muc_ngan_hang"], ax.get("danh_muc_ngan_hang")),
-            "bao_cao_tai_chinh": NapBaoCaoTaiChinh(dd["bao_cao_tai_chinh"], cot["bao_cao_tai_chinh"], ax.get("bao_cao_tai_chinh")),
-            "chi_so_thi_truong": NapChiSoThiTruong(dd["chi_so_thi_truong"], cot["chi_so_thi_truong"], ax.get("chi_so_thi_truong"))}
-
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Nhan vao mot duong dan tep va tu dong chon lop nap cho tep do"""
     cfg = CauHinh.tu_tep()
@@ -76,15 +65,25 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
 
     df_raw = doc_csv(tep)
     if df_raw.empty:
-        raise LoiDuLieuError(f"Khong co du lieu {str(duong_dan)}")
+        raise LoiDuLieuError(f"Khong co du lieu {str(tep)}")
 
-    cot_co = {str(c).strip() for c in df_raw.columns}
-    if "kind" in cot_co:
-        bo_nap = NapDanhMucNganHang(tep, cfg.cot_bat_buoc["danh_muc_ngan_hang"], cfg.anh_xa_cot.get("danh_muc_ngan_hang"))
-    elif "index_change" in cot_co:
-        bo_nap = NapChiSoThiTruong(tep, cfg.cot_bat_buoc["chi_so_thi_truong"], cfg.anh_xa_cot.get("chi_so_thi_truong"))
-    elif "quarter" in cot_co:
-        bo_nap = NapBaoCaoTaiChinh(tep, cfg.cot_bat_buoc["bao_cao_tai_chinh"], cfg.anh_xa_cot.get("bao_cao_tai_chinh"))
+    cot_co = {str(c).strip().lower() for c in df_raw.columns}
+    if {"symbol", "bank_name", "icb_level4", "icb_code"} & cot_co:
+        ten_bang = "danh_muc_ngan_hang"
+        lop_nap: type[BoNapDuLieu] = NapDanhMucNganHang
+    elif {"index_ticker", "date", "index_close"} & cot_co:
+        ten_bang = "chi_so_thi_truong"
+        lop_nap = NapChiSoThiTruong
+    elif {"quarter", "total_assets", "total_equity"} & cot_co:
+        ten_bang = "bao_cao_tai_chinh"
+        lop_nap = NapBaoCaoTaiChinh
     else:
-        bo_nap = NapGiaCoPhieu(tep, cfg.cot_bat_buoc["gia_co_phieu"], cfg.anh_xa_cot.get("gia_co_phieu"))
+        ten_bang = "gia_co_phieu"
+        lop_nap = NapGiaCoPhieu
+
+    bo_nap = lop_nap(
+        tep,
+        cfg.cot_bat_buoc[ten_bang],
+        cfg.anh_xa_cot.get(ten_bang),
+    )
     return bo_nap.nap()
