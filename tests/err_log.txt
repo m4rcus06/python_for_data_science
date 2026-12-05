@@ -1,0 +1,99 @@
+............F.F                                                          [100%]
+=================================== FAILURES ===================================
+_________________________ test_tra_loi_cau_hoi_du_khoa _________________________
+
+    def test_tra_loi_cau_hoi_du_khoa() -> None:
+        """Kiem tra tra_loi_cau_hoi tra ve du cac khoa so lieu va phan nhom quy mo."""
+        df = _tao_du_lieu_mau()
+>       kq = tra_loi_cau_hoi(df)
+             ^^^^^^^^^^^^^^^^^^^
+
+tests/test_phan_tich.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/co_phieu_ngan_hang/phan_tich.py:361: in tra_loi_cau_hoi
+    return bo_phan_tich.tra_loi_cau_hoi(df)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/co_phieu_ngan_hang/phan_tich.py:251: in tra_loi_cau_hoi
+    kq_qm = self.phan_tich_theo_quy_mo(df_nam)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/co_phieu_ngan_hang/phan_tich.py:176: in phan_tich_theo_quy_mo
+    "tuong_quan_tong_tai_san": self._tinh_tuong_quan(
+src/co_phieu_ngan_hang/phan_tich.py:126: in _tinh_tuong_quan
+    "spearman":  round(float(hop_le[cot_x].corr(hop_le[cot_y], method="spearman")), 4)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/pandas/core/series.py:3101: in corr
+    result = nanops.nancorr(
+.venv/lib/python3.12/site-packages/pandas/core/nanops.py:91: in _f
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/pandas/core/nanops.py:2025: in nancorr
+    f = get_corr_func(method)
+        ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+method = 'spearman'
+
+    def get_corr_func(
+        method: CorrelationMethod,
+    ) -> Callable[[np.ndarray, np.ndarray], float]:
+        if method == "kendall":
+            from scipy.stats import kendalltau
+    
+            def func(a, b):  # pyright: ignore[reportRedeclaration]
+                return kendalltau(a, b)[0]
+    
+            return func
+        elif method == "spearman":
+>           from scipy.stats import spearmanr
+E           ModuleNotFoundError: No module named 'scipy'
+
+.venv/lib/python3.12/site-packages/pandas/core/nanops.py:2040: ModuleNotFoundError
+________________________ test_truy_xuat_theo_ma_getitem ________________________
+
+    def test_truy_xuat_theo_ma_getitem() -> None:
+        """Kiem tra phuong thuc dac biet __getitem__ va bao loi khi sai ma."""
+        cfg = CauHinh.tu_tep()
+        bo_phan_tich = BoPhanTichNganHang(BoTinhChiSoTaiChinh(cfg), cfg)
+>       bo_phan_tich.tra_loi_cau_hoi(_tao_du_lieu_mau())
+
+tests/test_phan_tich.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/co_phieu_ngan_hang/phan_tich.py:251: in tra_loi_cau_hoi
+    kq_qm = self.phan_tich_theo_quy_mo(df_nam)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/co_phieu_ngan_hang/phan_tich.py:176: in phan_tich_theo_quy_mo
+    "tuong_quan_tong_tai_san": self._tinh_tuong_quan(
+src/co_phieu_ngan_hang/phan_tich.py:126: in _tinh_tuong_quan
+    "spearman":  round(float(hop_le[cot_x].corr(hop_le[cot_y], method="spearman")), 4)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/pandas/core/series.py:3101: in corr
+    result = nanops.nancorr(
+.venv/lib/python3.12/site-packages/pandas/core/nanops.py:91: in _f
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/pandas/core/nanops.py:2025: in nancorr
+    f = get_corr_func(method)
+        ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+method = 'spearman'
+
+    def get_corr_func(
+        method: CorrelationMethod,
+    ) -> Callable[[np.ndarray, np.ndarray], float]:
+        if method == "kendall":
+            from scipy.stats import kendalltau
+    
+            def func(a, b):  # pyright: ignore[reportRedeclaration]
+                return kendalltau(a, b)[0]
+    
+            return func
+        elif method == "spearman":
+>           from scipy.stats import spearmanr
+E           ModuleNotFoundError: No module named 'scipy'
+
+.venv/lib/python3.12/site-packages/pandas/core/nanops.py:2040: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_phan_tich.py::test_tra_loi_cau_hoi_du_khoa - ModuleNotFound...
+FAILED tests/test_phan_tich.py::test_truy_xuat_theo_ma_getitem - ModuleNotFou...
+2 failed, 13 passed in 0.47s

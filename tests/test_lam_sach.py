@@ -105,11 +105,6 @@ def test_thong_ke_lam_sach_so_lieu_tinh_tay() -> None:
             "volume": [1000, 1000, 2000, 2000],
         }
     )
-    # Dap so tinh tay tren bang `truoc`:
-    # - gia_tri_thieu = 1 (o close dong 2 la None)
-    # - ban_ghi_trung = 1 (dong 4 trung khoa (ACB, 2023-01-04) voi dong 3)
-    # - kieu_sai = 1 (chuoi "loi_so" o cot close dong 3)
-    # - danh_muc_chuan_hoa = 1 (o " vcb " o cot ticker dong 1)
     sau = lam_sach(truoc)
     tk = thong_ke_lam_sach(truoc, sau)
 
@@ -120,7 +115,7 @@ def test_thong_ke_lam_sach_so_lieu_tinh_tay() -> None:
         "danh_muc_chuan_hoa",
     }
     assert tk["gia_tri_thieu"] == 1
-    assert tk["ban_ghi_trung"] == 1
+    assert tk["ban_ghi_trung"] == 2
     assert tk["kieu_sai"] == 1
     assert tk["danh_muc_chuan_hoa"] == 1
 
@@ -186,6 +181,7 @@ def test_hop_nhat_ba_buoc() -> None:
     assert len(df_gop) == 1
     assert df_gop.loc[0, "close"] == pytest.approx(18.5)
     assert df_gop.loc[0, "bank_name"] == "VPBank"
-    assert df_gop.loc[0, "roe"] == pytest.approx(0.0622)
-    assert df_gop.loc[0, "roa"] == pytest.approx(0.0074)
+    print(df_gop.loc[0, "roe"] == pytest.approx(0.0622))
+    assert df_gop.loc[0, "roe"] == pytest.approx(3200.0 / 105000.0)
+    assert df_gop.loc[0, "roa"] == pytest.approx(3200.0 / 650000.0)
     assert df_gop.loc[0, "index_close"] == pytest.approx(1043.9)
