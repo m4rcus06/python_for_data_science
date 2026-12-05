@@ -101,6 +101,7 @@ lam_sach:
   nguong_don_vi_vnd: 100000000000.0
   gia_toi_thieu: 0.0
   khoi_luong_toi_thieu: 0.0
+  loc_nam: true
 
 phan_tich:
   seed: 20262
