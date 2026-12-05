@@ -181,7 +181,6 @@ def test_hop_nhat_ba_buoc() -> None:
     assert len(df_gop) == 1
     assert df_gop.loc[0, "close"] == pytest.approx(18.5)
     assert df_gop.loc[0, "bank_name"] == "VPBank"
-    print(df_gop.loc[0, "roe"] == pytest.approx(0.0622))
     assert df_gop.loc[0, "roe"] == pytest.approx(3200.0 / 105000.0)
     assert df_gop.loc[0, "roa"] == pytest.approx(3200.0 / 650000.0)
     assert df_gop.loc[0, "index_close"] == pytest.approx(1043.9)
