@@ -8,26 +8,20 @@ from .lop_co_so import LoiDuLieuError
 
 class BoLamSachDuLieu:
     """Chuan hoa va lam sach tung bang du lieu ma khong bien doi bang goc.
-
     Tham so:
         cau_hinh: doi tuong CauHinh chua tham so va nguong lam sach.
-
     Tra ve:
         Doi tuong BoLamSachDuLieu san sang xu ly tung bang.
-
     Ngoai le:
         Khong phat ngoai le khi khoi tao.
     """
 
     def __init__(self, cau_hinh: CauHinh) -> None:
         """Khoi tao bo lam sach voi cau hinh va bo dem dong loi.
-
         Tham so:
             cau_hinh: doi tuong CauHinh da kiem tra hop le.
-
         Tra ve:
             Khong tra ve gia tri.
-
         Ngoai le:
             Khong phat ngoai le.
         """
@@ -37,13 +31,10 @@ class BoLamSachDuLieu:
     @property
     def dong_loi(self) -> dict[str, pd.DataFrame]:
         """Tra ve tu dien cac dong bi loai de chay.py ghi vao nhat_ky.log.
-
         Tham so:
             Khong co.
-
         Tra ve:
             Tu dien anh xa ten bang sang DataFrame cac dong bi loai.
-
         Ngoai le:
             Khong phat ngoai le.
         """
@@ -52,30 +43,22 @@ class BoLamSachDuLieu:
     @staticmethod
     def chuan_hoa_chuoi(cot: pd.Series) -> pd.Series:
         """Cat khoang trang thua hai dau va gom khoang trang lien tiep.
-
         Tham so:
             cot: cot du lieu dang chuoi.
-
         Tra ve:
             Series da chuan hoa khoang trang.
-
         Ngoai le:
             Khong phat ngoai le.
         """
-        return cot.astype("string").apply(
-            lambda x: " ".join(x.split()) if pd.notna(x) else pd.NA
-        )
+        return cot.astype("string").apply(lambda x: " ".join(x.split()) if pd.notna(x) else pd.NA)
 
     @staticmethod
     def chuan_hoa_ma(cot: pd.Series) -> pd.Series:
         """Chuyen ma co phieu sang chu in hoa va xoa toan bo khoang trang.
-
         Tham so:
             cot: cot ma co phieu hoac ma chi so.
-
         Tra ve:
             Series ma da viet hoa va xoa khoang trang.
-
         Ngoai le:
             Khong phat ngoai le.
         """
@@ -86,13 +69,10 @@ class BoLamSachDuLieu:
     @staticmethod
     def chuan_hoa_ngay(cot: pd.Series) -> pd.Series:
         """Chuyen cot ngay dinh dang YYYY-MM-DD ve kieu datetime64.
-
         Tham so:
             cot: cot ngay dang chuoi YYYY-MM-DD hoac datetime.
-
         Tra ve:
             Series kieu datetime64[ns].
-
         Ngoai le:
             Khong phat ngoai le.
         """
@@ -111,37 +91,25 @@ class BoLamSachDuLieu:
     @staticmethod
     def chuan_hoa_so(cot: pd.Series) -> pd.Series:
         """Xoa dau phay ngan cach hang nghin va ep kieu sang so thuc.
-
         Tham so:
             cot: cot gia tri so hoac chuoi chua so.
-
         Tra ve:
             Series kieu so thuc, gia tri loi thanh NaN.
-
         Ngoai le:
             Khong phat ngoai le.
         """
         if pd.api.types.is_numeric_dtype(cot):
             return pd.to_numeric(cot, errors="coerce")
-        chuoi = (
-            cot.astype("string")
-            .str.replace(",", "", regex=False)
-            .str.strip()
-        )
+        chuoi = (cot.astype("string").str.replace(",", "", regex=False).str.strip())
         return pd.to_numeric(chuoi, errors="coerce")
 
     @staticmethod
-    def tinh_cap_ty_le(
-        profit_after_tax: pd.Series,
-        total_equity: pd.Series,
-        total_assets: pd.Series
-    ) -> tuple[pd.Series, pd.Series]:
+    def tinh_cap_ty_le(profit_after_tax: pd.Series, total_equity: pd.Series, total_assets: pd.Series
+        ) -> tuple[pd.Series, pd.Series]:
         """Tinh lai ROE va ROA ve dang thap phan.
-
         Cong thuc:
             ROE = profit_after_tax / total_equity.
             ROA = profit_after_tax / total_assets.
-
         Ghi chu:
             Su dung von chu so huu va tong tai san cuoi ky
             thay vi gia tri binh quan.
@@ -153,26 +121,26 @@ class BoLamSachDuLieu:
 
         return roe, roa
 
-    def lam_sach_gia(self, df: pd.DataFrame, loc_nam: bool = True) -> pd.DataFrame:
+    def lam_sach_gia(self, df: pd.DataFrame, loc_nam: bool | None = None) -> pd.DataFrame:
         """Loc giai doan cau hinh, doi don vi VND -> nghin VND, khu trung, loai sai OHLC.
-
         Tham so:
             df: DataFrame gia co phieu tho.
-
         Tra ve:
             DataFrame gia co phieu sach.
-
         Ngoai le:
             LoiDuLieuError: khi bang rong hoac cot khoa chinh toan gia tri thieu.
         """
         cot_kiem_tra = ["ticker", "trading_date", "open", "high", "low", "close", "volume"]
-        if df.empty or any( c in df.columns and df[c].isna().all() for c in cot_kiem_tra):
+        if df.empty or any(c in df.columns and df[c].isna().all() for c in cot_kiem_tra):
             raise LoiDuLieuError("Bang gia co phieu rong hoac co cot trong yeu toan thieu.")
 
         ts = self._cau_hinh.lam_sach
         nam_bd = int(ts.get("nam_bat_dau", 2020))
         nam_kt = int(ts.get("nam_ket_thuc", 2024))
-        nguong_gia = float(ts.get("nguong_quy_doi_gia", 500.0))
+        nguong_gia = float(ts.get("nguong_quy_doi_gia", 999.0))
+
+        if loc_nam is None:
+            loc_nam = bool(ts.get("loc_nam", True))
 
         kq = df.copy()
         kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
@@ -185,11 +153,7 @@ class BoLamSachDuLieu:
         if "volume" in kq.columns:
             kq["volume"] = self.chuan_hoa_so(kq["volume"])
 
-        hop_le_khoa = (
-            kq["ticker"].notna()
-            & (kq["ticker"] != "")
-            & kq["trading_date"].notna()
-        )
+        hop_le_khoa = (kq["ticker"].notna() & (kq["ticker"] != "") & kq["trading_date"].notna())
         if loc_nam:
             hop_le_khoa = hop_le_khoa & kq["trading_date"].dt.year.between(nam_bd, nam_kt)
 
@@ -215,30 +179,21 @@ class BoLamSachDuLieu:
             & (kq["volume"] >= 0)
         )
         self._dong_loi["gia_bat_thuong"] = kq[~hop_le_gia].copy()
-        return (
-            kq[hop_le_gia]
-            .sort_values(["ticker", "trading_date"])
-            .reset_index(drop=True)
-        )
+        return (kq[hop_le_gia].sort_values(["ticker", "trading_date"]).reset_index(drop=True))
 
     def lam_sach_danh_muc(self, df: pd.DataFrame) -> pd.DataFrame:
         """Chuan hoa danh muc ngan hang, ten san va loai ma trung lap.
-
         Tham so:
             df: DataFrame danh muc ngan hang tho.
-
         Tra ve:
             DataFrame danh muc sach voi moi ticker duy nhat.
-
         Ngoai le:
             LoiDuLieuError: khi bang rong hoac cot ticker toan gia tri thieu.
         """
         if df.empty or df["ticker"].isna().all():
             raise LoiDuLieuError("Bang danh muc ngan hang rong hoac thieu ma.")
 
-        anh_xa_san = self._cau_hinh.lam_sach.get(
-            "chuan_hoa_san", {"HOSE": "HOSE", "HNX": "HNX", "UPCOM": "UPCOM"}
-        )
+        anh_xa_san = self._cau_hinh.lam_sach.get("chuan_hoa_san", {"HOSE": "HOSE", "HNX": "HNX", "UPCOM": "UPCOM"})
 
         kq = df.copy()
         kq["ticker"] = self.chuan_hoa_ma(kq["ticker"])
@@ -257,13 +212,10 @@ class BoLamSachDuLieu:
 
     def lam_sach_bctc(self, df: pd.DataFrame) -> pd.DataFrame:
         """Chuan hoa bao cao tai chinh theo quy, don vi trieu VND va ROE/ROA.
-
         Tham so:
             df: DataFrame bao cao tai chinh tho.
-
         Tra ve:
             DataFrame BCTC sach, thong nhat don vi va ty le thap phan.
-
         Ngoai le:
             LoiDuLieuError: khi bang rong hoac cot ticker toan gia tri thieu.
         """
@@ -320,13 +272,10 @@ class BoLamSachDuLieu:
 
     def lam_sach_thi_truong(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach chi so thi truong, anh xa san giao dich va tinh % thay doi.
-
         Tham so:
             df: DataFrame chi so thi truong tho.
-
         Tra ve:
             DataFrame chi so thi truong sach co cot exchange va index_change_pct.
-
         Ngoai le:
             LoiDuLieuError: khi bang rong hoac cot index_close toan gia tri thieu.
         """
@@ -378,35 +327,20 @@ class BoLamSachDuLieu:
         return kq
 
 
-    ### CAN XU LI
     def thong_ke(
         self, truoc: pd.DataFrame, sau: pd.DataFrame
     ) -> dict[str, int]:
         """Thong ke khuyet tat va ket qua lam sach du lieu.
-
         Tham so:
             truoc: bang du lieu tho truoc khi lam sach.
             sau: bang du lieu sach sau khi xu ly.
-
         Tra ve:
             Tu dien co 4 khoa: gia_tri_thieu, ban_ghi_trung,
             kieu_sai, danh_muc_chuan_hoa.
-
-        Tien dieu kien:
-            Ten cot da duoc thong nhat.
-            Index goc duoc giu nguyen sau khi lam sach.
         """
         df = truoc.copy()
 
-        index_chung = truoc.index.intersection(sau.index)
-        cot_chung = truoc.columns.intersection(sau.columns)
-
-        goc = truoc.loc[index_chung, cot_chung]
-        sach = sau.loc[index_chung, cot_chung]
-
-        gia_tri_thieu = int(
-            (goc.isna() & sach.notna()).sum().sum()
-        )
+        gia_tri_thieu = int(truoc.isna().sum().sum())
 
         kieu_sai = 0
         cot_so = [
@@ -419,16 +353,12 @@ class BoLamSachDuLieu:
         for cot in cot_so:
             if cot in df.columns:
                 df[cot] = self.chuan_hoa_so(df[cot])
-                kieu_sai += int(
-                    (truoc[cot].notna() & df[cot].isna()).sum()
-                )
+                kieu_sai += int((truoc[cot].notna() & df[cot].isna()).sum())
 
         for cot in ["trading_date", "listing_date"]:
             if cot in df.columns:
                 df[cot] = self.chuan_hoa_ngay(df[cot])
-                kieu_sai += int(
-                    (truoc[cot].notna() & df[cot].isna()).sum()
-                )
+                kieu_sai += int((truoc[cot].notna() & df[cot].isna()).sum())
 
         for cot in ["ticker", "index_ticker"]:
             if cot in df.columns:
@@ -441,6 +371,14 @@ class BoLamSachDuLieu:
                 errors="coerce",
             )
 
+        nguong_gia = self._cau_hinh.lam_sach.get("nguong_quy_doi_gia", 999.0)
+        nguong_ts = self._cau_hinh.lam_sach.get("nguong_don_vi_vnd", 1e11)
+        for cot in ["open", "high", "low", "close", "adjusted_close"]:
+            if cot in df.columns:
+                kieu_sai += int((df[cot] > nguong_gia).sum())
+        if "total_assets" in df.columns:
+            kieu_sai += int((df["total_assets"] > nguong_ts).sum())
+
         cac_khoa = [
             ["ticker", "year", "quarter"],
             ["index_ticker", "trading_date"],
@@ -448,21 +386,28 @@ class BoLamSachDuLieu:
             ["ticker"],
         ]
 
-        khoa = next(
-            (k for k in cac_khoa if set(k).issubset(df.columns)),
-            None,
-        )
+        if "bank_name" in df.columns:
+            df["bank_name"] = self.chuan_hoa_chuoi(df["bank_name"])
+
+        if "exchange" in df.columns:
+            anh_xa_san = self._cau_hinh.lam_sach.get("chuan_hoa_san", {})
+            san_tho = self.chuan_hoa_ma(df["exchange"])
+            df["exchange"] = san_tho.map(anh_xa_san).fillna(san_tho)
+
+        khoa = next((k for k in cac_khoa if set(k).issubset(df.columns)), None,)
 
         ban_ghi_trung = int(df.duplicated(subset=khoa).sum())
         danh_muc_chuan_hoa = 0
-        for cot in ["ticker", "index_ticker", "exchange"]:
-            if cot in cot_chung:
-                a = goc[cot].astype("string")
-                b = sach[cot].astype("string")
+        for cot in ["ticker", "index_ticker", "exchange", "bank_name"]:
+            if cot in truoc.columns:
+                a = truoc[cot].astype("string")
+                b = df[cot].astype("string")
+                danh_muc_chuan_hoa += int((a.notna() & b.notna() & a.ne(b)).sum())
 
-                danh_muc_chuan_hoa += int(
-                    (a.notna() & b.notna() & a.ne(b)).sum()
-                )
+        if "index_ticker" in df.columns:
+            anh_xa_cs = self._cau_hinh.lam_sach.get("anh_xa_chi_so_sang_san", {})
+            kieu_ma = df["index_ticker"].isin(anh_xa_cs.keys())
+            danh_muc_chuan_hoa += int(kieu_ma.sum())
 
         return {
             "gia_tri_thieu": gia_tri_thieu,
@@ -474,28 +419,22 @@ class BoLamSachDuLieu:
 
 class BoHopNhatDuLieu:
     """Ghep noi 4 bang da lam sach thanh bang du lieu phan tich tong hop.
-
     Tham so:
         bo_lam_sach: doi tuong BoLamSachDuLieu (quan he chua).
         cau_hinh: doi tuong CauHinh chua quy tac kiem tra sau hop nhat.
-
     Tra ve:
         Doi tuong BoHopNhatDuLieu san sang ghep 4 nguon du lieu.
-
     Ngoai le:
         Khong phat ngoai le khi khoi tao.
     """
 
     def __init__(self, bo_lam_sach: BoLamSachDuLieu, cau_hinh: CauHinh) -> None:
         """Khoi tao bo hop nhat du lieu voi bo lam sach va cau hinh.
-
         Tham so:
             bo_lam_sach: doi tuong BoLamSachDuLieu da khoi tao.
             cau_hinh: doi tuong CauHinh da kiem tra hop le.
-
         Tra ve:
             Khong tra ve gia tri.
-
         Ngoai le:
             Khong phat ngoai le.
         """
@@ -506,36 +445,29 @@ class BoHopNhatDuLieu:
     @property
     def thong_ke_khop(self) -> dict[str, int]:
         """Tra ve so dong khong khop khoa o tung buoc merge.
-
         Tham so:
             Khong co.
-
         Tra ve:
             Tu dien anh xa ten buoc ghep sang so ban ghi thieu thong tin khop.
-
         Ngoai le:
             Khong phat ngoai le.
         """
         return self._thong_ke_khop
 
-    def hop_nhat(
-        self,
+    def hop_nhat(self,
         gia: pd.DataFrame,
         danh_muc: pd.DataFrame,
         bctc: pd.DataFrame,
         thi_truong: pd.DataFrame,
     ) -> pd.DataFrame:
         """Ghep 3 buoc: (1) ticker -> (2) ticker, year, quarter -> (3) exchange, trading_date.
-
         Tham so:
             gia: DataFrame gia co phieu da lam sach.
             danh_muc: DataFrame danh muc ngan hang da lam sach.
             bctc: DataFrame bao cao tai chinh da lam sach.
             thi_truong: DataFrame chi so thi truong da lam sach.
-
         Tra ve:
             DataFrame tong hop day du thong tin gia, danh muc, BCTC va chi so.
-
         Ngoai le:
             LoiDuLieuError: khi bang gia dau vao bi rong.
         """
@@ -597,32 +529,35 @@ class BoHopNhatDuLieu:
 
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """Ham vo mong khoi tao BoLamSachDuLieu va goi lam_sach_gia(df).
-
+    """Ham vo mong khoi tao BoLamSachDuLieu va goi cac ham lam sach
     Tham so:
         df: DataFrame du lieu gia co phieu tho.
-
     Tra ve:
         DataFrame moi da duoc lam sach.
-
     Ngoai le:
         LoiDuLieuError: khi bang rong hoac cot khoa chinh toan gia tri thieu.
     """
     bo_lam_sach = BoLamSachDuLieu(CauHinh.tu_tep())
-    return bo_lam_sach.lam_sach_gia(df, loc_nam = False)
+    cot_co = set(df.columns)
+
+    if {"quarter", "total_assets", "total_equity"} & cot_co:
+        return bo_lam_sach.lam_sach_bctc(df)
+    elif {"index_close", "index_ticker"} & cot_co:
+        return bo_lam_sach.lam_sach_thi_truong(df)
+    elif {"bank_name", "icb_code", "listing_date"} & cot_co:
+        return bo_lam_sach.lam_sach_danh_muc(df)
+    else:
+        return bo_lam_sach.lam_sach_gia(df)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
     """Ham vo mong khoi tao BoLamSachDuLieu va goi thong_ke(truoc, sau).""
-
     Tham so:
         truoc: DataFrame truoc khi lam sach.
         sau: DataFrame sau khi lam sach.
-
     Tra ve:
         Tu dien gom 4 khoa: gia_tri_thieu, ban_ghi_trung,
         kieu_sai, danh_muc_chuan_hoa.
-
     Ngoai le:
         Khong phat ngoai le.
     """""
