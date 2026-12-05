@@ -9,10 +9,10 @@ from pathlib import Path
 from src.co_phieu_ngan_hang.cau_hinh import CauHinh
 from src.co_phieu_ngan_hang.lam_sach import BoHopNhatDuLieu, BoLamSachDuLieu
 from src.co_phieu_ngan_hang.lop_co_so import LoiDuAnError, LoiDuLieuError
-from src.co_phieu_ngan_hang.nap import tao_bo_nap_tat_ca
+from src.co_phieu_ngan_hang.nap import nap_du_lieu
 from src.co_phieu_ngan_hang.phan_tich import BoPhanTichNganHang, BoTinhChiSoTaiChinh, BoXuatKetQua
 
-
+CAC_NGUON = ("gia_co_phieu", "danh_muc_ngan_hang", "bao_cao_tai_chinh", "chi_so_thi_truong")
 
 def thiet_lap_nhat_ky(duong_dan_log: Path) -> logging.Logger:
     """Cau hinh ghi nhat ky vao tep ket_qua/nhat_ky.log."""
@@ -32,7 +32,7 @@ def thiet_lap_nhat_ky(duong_dan_log: Path) -> logging.Logger:
 def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
     """Nap, lam sach, hop nhat va xuat 6 tep CSV vao data/processed/."""
     logger.info("Bat dau giai doan lam-sach")
-    raw = {k: v.nap() for k, v in tao_bo_nap_tat_ca(cfg).items()}
+    raw = {k: nap_du_lieu(cfg.duong_dan[k]) for k in CAC_NGUON}
 
     ls = BoLamSachDuLieu(cfg)
     gia = ls.lam_sach_gia(raw["gia_co_phieu"])
@@ -109,9 +109,8 @@ def chay_nap(cfg: CauHinh, logger: logging.Logger) -> None:
     thu_muc_interim = Path(cfg.duong_dan.get("thu_muc_interim", "data/interim"))
     thu_muc_interim.mkdir(parents=True, exist_ok=True)
 
-    bo_nap_dict = tao_bo_nap_tat_ca(cfg)
-    for ten_nguon, bo_nap in bo_nap_dict.items():
-        df = bo_nap.nap()
+    for ten_nguon in CAC_NGUON:
+        df = nap_du_lieu(cfg.duong_dan[ten_nguon])
         logger.info("Da nap %s: %d dong, %d cot", ten_nguon, len(df), len(df.columns))
         df.to_csv(
             thu_muc_interim / f"{ten_nguon}_tho.csv",
