@@ -46,16 +46,16 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
     thu_muc_ra = Path(cfg.duong_dan.get("thu_muc_processed", "data/processed"))
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
 
-    # 1-4. Xuat 4 tep sach rieng le
+    # Xuat 4 tep sach rieng le
     gia.to_csv(thu_muc_ra / "gia_co_phieu_ngan_hang_sach.csv", index=False, encoding="utf-8-sig")
     dm.to_csv(thu_muc_ra / "danh_muc_ngan_hang_icb_sach.csv", index=False, encoding="utf-8-sig")
     bctc.to_csv(thu_muc_ra / "bao_cao_tai_chinh_sach.csv", index=False, encoding="utf-8-sig")
     tt.to_csv(thu_muc_ra / "chi_so_thi_truong_sach.csv", index=False, encoding="utf-8-sig")
 
-    # 5. Xuat 1 tep hop nhat tong hop
+    # Xuat 1 tep hop nhat tong hop
     df_gop.to_csv(thu_muc_ra / "du_lieu_tong_hop_2020_2024.csv", index=False, encoding="utf-8-sig")
 
-    # 6. Xuat 1 tep bao cao thong ke lam sach & dong loi
+    # Xuat 1 tep bao cao thong ke lam sach & dong loi
     bang_map = [
         ("gia_co_phieu", raw["gia_co_phieu"], gia),
         ("danh_muc_ngan_hang", raw["danh_muc_ngan_hang"], dm),
@@ -75,7 +75,6 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
             }
         )
 
-    # Bo sung chi tiet tung nhom dong loi tu ls.dong_loi
     for ten_loi, df_loi in ls.dong_loi.items():
         dong_bao_cao.append(
             {
@@ -90,12 +89,7 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
             }
         )
 
-    pd.DataFrame(dong_bao_cao).to_csv(
-        thu_muc_ra / "bao_cao_thong_ke_lam_sach.csv",
-        index=False,
-        encoding="utf-8-sig",
-    )
-
+    pd.DataFrame(dong_bao_cao).to_csv(thu_muc_ra / "bao_cao_thong_ke_lam_sach.csv", index=False, encoding="utf-8-sig",)
     logger.info(
         "Hoan tat lam-sach | Tong hop: %s | Khong khop khoa: %s",
         df_gop.shape,
