@@ -118,7 +118,8 @@ class BoVeBieuDo:
             truc.plot(mau["year"], mau["bien_dong_thi_truong_tb"], "s--", label=chi_so)
             truc.set(title=san, xlabel="Năm", xticks=mau["year"])
             truc.legend(fontsize="small")
-            self._truc_bien_dong(truc)
+        
+        self._truc_bien_dong(truc)
         cac_truc[0].set_ylabel("Biến động lợi suất ngày trung bình (%)")
         hinh.suptitle("Cổ phiếu ngân hàng và chỉ số tham chiếu theo sàn")
         return hinh
