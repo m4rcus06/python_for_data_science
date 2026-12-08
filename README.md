@@ -4,10 +4,11 @@ Mức độ biến động giá cổ phiếu của các ngân hàng thay đổi 
 
 ## Nguồn dữ liệu
 
-Dữ liệu được thu thập từ hai nguồn:
+Dữ liệu được thu thập từ các nguồn:
 
 1. **VNDirect API:** `https://api-finfo.vndirect.com.vn/v4/stock_prices`
 2. **GitHub:** Bộ dữ liệu lịch sử giá cổ phiếu của **vuthanhdatt**, bao gồm dữ liệu từ các sàn HOSE, HNX và UPCOM.
+3. **CafeF:** Báo cáo tài chính giai đoạn 2020 - 2024 của 27 ngân hàng thuộc đề tài
 
 Dữ liệu từ hai nguồn được kết hợp và kiểm tra trước khi đưa vào quá trình phân tích.
 ## Cach chay
