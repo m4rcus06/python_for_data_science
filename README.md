@@ -10,7 +10,7 @@ Dữ liệu được thu thập từ các nguồn:
 2. **GitHub:** Bộ dữ liệu lịch sử giá cổ phiếu của **vuthanhdatt**, bao gồm dữ liệu từ các sàn HOSE, HNX và UPCOM.
 3. **CafeF:** Báo cáo tài chính giai đoạn 2020 - 2024 của 27 ngân hàng thuộc đề tài
 
-Dữ liệu từ hai nguồn được kết hợp và kiểm tra trước khi đưa vào quá trình phân tích.
+Dữ liệu từ các nguồn được kết hợp và kiểm tra trước khi đưa vào quá trình phân tích.
 ## Cach chay
 ## Cấu trúc thư mục
 ```text
