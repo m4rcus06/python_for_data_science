@@ -34,6 +34,7 @@ class BoVeBieuDo:
 
     @staticmethod
     def _tao_hinh(tieu_de: str, truc_x: str, truc_y: str) -> tuple[Figure, Axes]:
+        """Tao hinh va truc ve voi tieu de, nhan hai truc va luoi ngang."""
         hinh = Figure(figsize=(8, 4.8), layout="constrained")
         truc = hinh.subplots()
         truc.set(title=tieu_de, xlabel=truc_x, ylabel=truc_y)
@@ -43,10 +44,12 @@ class BoVeBieuDo:
 
     @staticmethod
     def _truc_bien_dong(truc: Axes) -> None:
+        """Dinh dang truc tung theo phan tram va dat can duoi bang 0."""
         truc.yaxis.set_major_formatter(PercentFormatter(1, decimals=1))
         truc.set_ylim(bottom=0)
 
     def _bien_dong_theo_nam(self, bang: pd.DataFrame) -> Figure:
+        """Ve bien dong gia trung binh va trung vi cua cac ngan hang theo nam."""
         hinh, truc = self._tao_hinh("Biến động giá cổ phiếu ngân hàng", "Năm",
                                     "Biến động lợi suất ngày (%)")
         for cot, nhan in [("bien_dong_tb", "Trung bình"), ("bien_dong_trung_vi", "Trung vị")]:
@@ -57,6 +60,11 @@ class BoVeBieuDo:
         return hinh
 
     def _bien_dong_theo_quy_mo(self, bang: pd.DataFrame) -> Figure:
+        """Ve bien dong gia trung binh theo nam cho tung nhom quy mo tai san.
+
+        Ngoai le:
+            LoiDuLieuError: khi khong co quan sat hop le de ve.
+        """
         hinh, truc = self._tao_hinh("Biến động theo nhóm quy mô tài sản", "Năm",
                                     "Biến động lợi suất ngày trung bình (%)")
         nhan = {"Nho": "Nhỏ", "Trung binh": "Trung bình", "Lon": "Lớn"}
@@ -77,10 +85,10 @@ class BoVeBieuDo:
         return hinh
 
     def _tai_san(self, bang: pd.DataFrame) -> Figure:
+        """Ve tuong quan giua tong tai san (ty dong) va bien dong gia bang bieu do phan tan."""
         hinh, truc = self._tao_hinh("Tổng tài sản và biến động giá", "Tổng tài sản (tỷ đồng)",
                                     "Biến động lợi suất ngày (%)")
         mau = bang[["total_assets", "bien_dong_gia"]].dropna()
-        # Khau lam sach da chuan hoa tien ve trieu dong.
         truc.scatter(mau["total_assets"] / 1000, mau["bien_dong_gia"], alpha=0.6,
                      label="Một ngân hàng trong một năm")
         truc.set_xlim(left=0)
@@ -89,6 +97,7 @@ class BoVeBieuDo:
         return hinh
 
     def _sinh_loi(self, bang: pd.DataFrame, ket_qua: dict[str, Any]) -> Figure:
+        """Ve bien dong gia theo ROE va ROA, kem he so Pearson va so quan sat cua tung bieu do."""
         hinh = Figure(figsize=(10, 4.8), layout="constrained")
         hai_truc = hinh.subplots(1, 2, sharey=True)
         for truc, cot in zip(hai_truc, ("roe", "roa")):
@@ -106,6 +115,11 @@ class BoVeBieuDo:
         return hinh
 
     def _thi_truong(self, bang: pd.DataFrame) -> Figure:
+        """Ve bien dong gia co phieu va chi so tham chieu theo nam cho tung san.
+
+        Ngoai le:
+            LoiDuLieuError: khi bang khong co gia tri san giao dich hop le.
+        """
         cac_san = sorted(bang["exchange"].dropna().unique())
         if not cac_san:
             raise LoiDuLieuError("Khong co exchange hop le de so sanh thi truong.")
@@ -125,6 +139,7 @@ class BoVeBieuDo:
         return hinh
 
     def _xep_hang(self, bang: pd.DataFrame) -> Figure:
+        """Ve bieu do thanh ngang xep cac ma co phieu theo bien dong gia trung binh."""
         mau = bang.dropna(subset=["bien_dong_tb"]).sort_values("bien_dong_tb")
         hinh, truc = self._tao_hinh("Các ngân hàng có biến động giá cao nhất",
                                     "Biến động lợi suất ngày trung bình (%)", "Mã cổ phiếu")
@@ -136,6 +151,7 @@ class BoVeBieuDo:
         return hinh
 
     def _ty_suat_nam(self, bang: pd.DataFrame) -> Figure:
+        """Ve ty suat sinh loi trung binh cua cac co phieu ngan hang theo nam."""
         hinh, truc = self._tao_hinh("Tỷ suất sinh lời cổ phiếu ngân hàng theo năm",
                                     "Năm", "Tỷ suất sinh lời (%)")
         truc.axhline(0, color="gray", linewidth=1)

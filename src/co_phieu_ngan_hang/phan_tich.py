@@ -18,6 +18,17 @@ class BoTinhChiSoTaiChinh:
         self._cau_hinh = cau_hinh
 
     def tinh_lai_suat_ngay(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tinh loi suat ngay theo tung ma, uu tien gia dong cua da dieu chinh.
+
+        Tham so:
+            df: bang gia co cac cot ticker, trading_date va close.
+        Tra ve:
+            Bang da sap theo ma va ngay, co them year, daily_return va
+            index_return neu co cot index_close.
+        Ngoai le:
+            LoiDuLieuError: khi bang gia rong.
+            ThieuCotError: khi thieu cot bat buoc.
+        """
         if df.empty:
             raise LoiDuLieuError(f"{type(self).__name__}: tinh_lai_suat_ngay: DataFrame rong")
         for c in self.COT_CAN_TINH_LAI_SUAT:
@@ -42,6 +53,13 @@ class BoTinhChiSoTaiChinh:
         return kq
 
     def tong_hop_theo_nam(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tong hop du lieu giao dich thanh mot dong cho moi ma co phieu va nam.
+
+        Tra ve:
+            Bang gia dau va cuoi nam, ty suat nam, do lech chuan cua loi suat
+            ngay, so phien co loi suat va nhom quy mo. Cac chi so tai chinh
+            va thi truong duoc tong hop khi co du lieu.
+        """
         df_ngay = self.tinh_lai_suat_ngay(df)
         cot_gia = ("adjusted_close" if "adjusted_close" in df_ngay.columns and df_ngay["adjusted_close"].notna().any()
                     else "close")
@@ -81,6 +99,14 @@ class BoTinhChiSoTaiChinh:
         return self.phan_nhom_quy_mo(bang_nam)
 
     def phan_nhom_quy_mo(self, df_nam: pd.DataFrame) -> pd.DataFrame:
+        """Gan nhom quy mo theo tong tai san trung binh cua tung ngan hang.
+
+        Tra ve:
+            Ban sao cua bang nam co them cot nhom_quy_mo. Khi co tu ba ma
+            co du lieu tai san, chia thanh ba nhom theo phan vi. Khi chi co
+            mot hoac hai ma co du lieu, gan nhom Trung binh cho ca bang.
+            Khi thieu cot tai san hoac cot toan gia tri thieu, gan nhan null.
+        """
         kq = df_nam.copy()
         if "total_assets" not in kq.columns or kq["total_assets"].dropna().empty:
             kq["nhom_quy_mo"] = "null"
@@ -108,6 +134,11 @@ class BoPhanTichNganHang:
         self._df_nam: pd.DataFrame | None = None
 
     def __getitem__(self, ticker: str) -> pd.DataFrame:
+        """Tra ve du lieu cua mot ma co phieu theo thu tu nam tang dan.
+
+        Ngoai le:
+            LoiDuLieuError: khi chua co bang nam hoac khong tim thay ma.
+        """
         if self._df_nam is None:
             raise LoiDuLieuError(f"{type(self).__name__}: __getitem__: Chua co du lieu nam")
         ma = ticker.strip().upper()
@@ -117,6 +148,12 @@ class BoPhanTichNganHang:
         return kq.sort_values("year")
 
     def _tinh_tuong_quan(self, df: pd.DataFrame, cot_x: str, cot_y: str) -> dict[str, Any]:
+        """Tinh he so Pearson va Spearman giua hai cot tren cac cap gia tri day du.
+
+        Tra ve:
+            Tu dien gom hai he so, ca hai bang None neu thieu cot hoac co
+            it hon ba cap gia tri day du.
+        """
         if cot_x not in df.columns or cot_y not in df.columns:
             return {"pearson": None, "spearman": None}
         hop_le = df[[cot_x, cot_y]].dropna()
@@ -128,6 +165,12 @@ class BoPhanTichNganHang:
         }
 
     def phan_tich_bien_dong_gia(self, df_nam: pd.DataFrame) -> dict[str, Any]:
+        """Thong ke bien dong gia theo nam va xep hang ngan hang theo bien dong trung binh.
+
+        Tra ve:
+            Cac bang thong ke, nhom ngan hang dung dau va cuoi bang xep hang,
+            cung nam va ma ngan hang co bien dong trung binh cao nhat, thap nhat.
+        """
         so_top = int(self._cau_hinh.phan_tich.get("so_ngan_hang_top", 10))
 
         theo_nam = (
@@ -163,6 +206,12 @@ class BoPhanTichNganHang:
         }
 
     def phan_tich_theo_quy_mo(self, df_nam: pd.DataFrame) -> dict[str, Any]:
+        """So sanh bien dong gia va ty suat nam giua cac nhom quy mo.
+
+        Tra ve:
+            Bang thong ke theo nhom va he so tuong quan cua bien dong gia
+            voi tong tai san va von chu so huu.
+        """
         bang_nhom = (
             df_nam.groupby("nhom_quy_mo", as_index = False).agg(
                 bien_dong_tb = ("bien_dong_gia", "mean"),
@@ -183,6 +232,12 @@ class BoPhanTichNganHang:
         }
 
     def phan_tich_sinh_loi(self, df_nam: pd.DataFrame) -> dict[str, Any]:
+        """Phan tich moi lien he giua bien dong gia va kha nang sinh loi.
+
+        Tra ve:
+            He so tuong quan voi ROE, ROA va loi nhuan sau thue, bang trung
+            binh theo ngan hang va hai nhom doi chieu theo ROE va bien dong gia.
+        """
         cot_nhom = ["ticker"] + (["bank_name"] if "bank_name" in df_nam.columns else [])
         cot_can = [c for c in ("bien_dong_gia", "roe", "roa", "profit_after_tax") if c in df_nam.columns]
         tb_ngan_hang = df_nam.groupby(cot_nhom, as_index = False)[cot_can].mean()
@@ -211,6 +266,12 @@ class BoPhanTichNganHang:
         }
 
     def phan_tich_thi_truong(self, df_nam: pd.DataFrame) -> pd.DataFrame:
+        """So sanh bien dong va ty suat cua co phieu voi chi so thi truong.
+
+        Tra ve:
+            Bang trung binh theo nam va theo san neu co cot exchange.
+            Tra ve bang rong neu thieu cot bien_dong_thi_truong.
+        """
         if "bien_dong_thi_truong" not in df_nam.columns:
             return pd.DataFrame()
 
@@ -225,6 +286,17 @@ class BoPhanTichNganHang:
         )
 
     def tong_hop_du_lieu(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+        """Luu bang chi so nam va tinh trung binh cac chi so theo nhom.
+
+        Tham so:
+            df: bang du lieu giao dich theo ngay.
+            theo: danh sach cot dung de nhom cac dong trong bang nam.
+        Tra ve:
+            Bang trung binh cua cac chi so hien co theo tung nhom.
+        Ngoai le:
+            LoiDuLieuError: khi bang dau vao rong.
+            ThieuCotError: khi thieu cot bat buoc hoac cot dung de nhom.
+        """
         if df.empty:
             raise LoiDuLieuError(f"{type(self).__name__}: tong_hop_du_lieu: DataFrame rong")
         
@@ -245,6 +317,12 @@ class BoPhanTichNganHang:
         return df_nam.groupby(theo, as_index = False)[cot_tinh].mean()
 
     def tra_loi_cau_hoi(self, df: pd.DataFrame) -> dict[str, Any]:
+        """Tong hop ket qua phan tich tu bang giao dich theo ngay.
+
+        Tra ve:
+            Tu dien chua so lieu tom tat, bang chi so nam va ket qua phan tich
+            bien dong gia, quy mo, kha nang sinh loi va thi truong.
+        """
         df_nam = self._bo_tinh.tong_hop_theo_nam(df)
         self._df_nam = df_nam
 
@@ -289,6 +367,7 @@ class BoXuatKetQua:
         self._tep_tom_tat = Path(cau_hinh.duong_dan.get("tep_tom_tat", "ket_qua/tom_tat.json"))
 
     def xuat_bang_csv(self, ket_qua: dict[str, Any]) -> list[Path]:
+        """Ghi cac bang ket qua co du lieu ra CSV va tra ve danh sach duong dan da ghi."""
         self._thu_muc_bang.mkdir(parents=True, exist_ok=True)
         cac_bang: dict[str, pd.DataFrame] = {
             "b1_chi_so_theo_nam.csv": ket_qua["bang_chi_so_nam"],
@@ -317,6 +396,19 @@ class BoXuatKetQua:
         thong_ke_ls: dict[str, int] | None = None,
         thoi_gian_giay: float = 0.0,
     ) -> Path:
+        """Ghi ket qua tom tat va thong tin lan chay ra JSON.
+
+        Tham so:
+            ket_qua: ket qua phan tich chua muc tom_tat_so.
+            ds_bang: duong dan cac bang CSV da xuat.
+            ds_hinh: duong dan cac hinh da xuat.
+            so_dong_tho: so dong du lieu truoc khi lam sach.
+            so_dong_sach: so dong du lieu sau khi lam sach.
+            thong_ke_ls: so lieu thong ke qua trinh lam sach.
+            thoi_gian_giay: thoi gian chay tinh bang giay.
+        Tra ve:
+            Duong dan tep JSON da ghi.
+        """
         self._tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
         nhom_info = self._cau_hinh.thong_tin_nhom
 

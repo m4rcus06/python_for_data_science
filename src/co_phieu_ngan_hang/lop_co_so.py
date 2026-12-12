@@ -44,6 +44,7 @@ class BoNapDuLieu(ABC):
         """Dung de nap du lieu tu 4 nguon, viet rieng cho tung lop con"""
 
     def kt_tep_ton_tai(self) -> None:
+        """Kiem tra duong dan nguon va bao LoiDuLieuError neu duong dan khong ton tai."""
         if not self._duong_dan.exists():
             raise LoiDuLieuError(f"Duong dan {str(self._duong_dan)} khong ton tai.")
 
