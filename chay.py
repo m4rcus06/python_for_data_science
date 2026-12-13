@@ -103,7 +103,7 @@ def chay_lam_sach(cfg: CauHinh, logger: logging.Logger) -> None:
         df_gop.shape,
         hn.thong_ke_khop,
     )
-    print("[successful] lam-sach")
+    print("[xong] lam-sach")
 
 def chay_nap(cfg: CauHinh, logger: logging.Logger) -> None:
     """Doc 4 tep tho trong data/raw/, kiem tra cot va luu tam vao data/interim/."""
@@ -120,7 +120,7 @@ def chay_nap(cfg: CauHinh, logger: logging.Logger) -> None:
             encoding="utf-8-sig",
         )
 
-    print("[successful] nap")
+    print("[xong] nap")
 
 def chay_phan_tich(cfg: CauHinh, logger: logging.Logger) -> None:
     """Tinh chi so, phan tich 4 nhanh va xuat bang CSV + tom_tat.json."""
