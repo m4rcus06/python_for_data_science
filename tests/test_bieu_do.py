@@ -29,7 +29,6 @@ def _tao_df_bieu_do_mau() -> pd.DataFrame:
 def test_ve_bieu_do_binh_thuong(tmp_path: Path) -> None:
     """Xuat du bay hinh theo thu tu H1 den H7 va mo duoc tung tep PNG."""
     thu_muc_hinh = tmp_path / "hinh"
-    print(" ---------- ", thu_muc_hinh)
     ten_hinh = [
         "h1_bien_dong_theo_nam.png",
         "h2_bien_dong_theo_quy_mo.png",
