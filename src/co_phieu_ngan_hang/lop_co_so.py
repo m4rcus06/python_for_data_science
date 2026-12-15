@@ -51,7 +51,7 @@ class BoNapDuLieu(ABC):
     def chuan_hoa_va_kt(self, df: pd.DataFrame) -> pd.DataFrame:
         """Chuan hoa va anh xa ten cot sang cac cot bat buoc, neu thieu cot thi raise ThieuCotError"""
         if df.empty:
-            raise LoiDuLieuError(f"tep khong ton tai (Raise tu BoNapDuLieu/chuan_hoa_va_kt).")
+            raise LoiDuLieuError(f"tep {self._duong_dan} khong ton tai (Raise tu BoNapDuLieu/chuan_hoa_va_kt).")
         kq = df.copy()
         kq.columns = [str(c).strip().lower() for c in kq.columns]
         
