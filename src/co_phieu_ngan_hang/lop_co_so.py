@@ -60,7 +60,7 @@ class BoNapDuLieu(ABC):
 
         cot_thieu = [c for c in self._cot_bat_buoc if c not in kq.columns]
         if cot_thieu:
-            raise ThieuCotError(f"Thieu cot: {', '.join(cot_thieu)}")
+            raise ThieuCotError(f"{self._duong_dan} Thieu cot: {', '.join(cot_thieu)}")
         self._so_dong = len(kq)
         return kq
 
