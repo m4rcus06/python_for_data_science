@@ -9,6 +9,8 @@ Dữ liệu được thu thập từ các nguồn:
 1. **VNDirect API:** `https://api-finfo.vndirect.com.vn/v4/stock_prices`
 2. **GitHub:** Bộ dữ liệu lịch sử giá cổ phiếu của **vuthanhdatt**, bao gồm dữ liệu từ các sàn HOSE, HNX và UPCOM.
 3. **CafeF:** Báo cáo tài chính giai đoạn 2020 - 2024 của 27 ngân hàng thuộc đề tài
+4. **FinLens API**: Danh sách các ngân hàng và thông tin sàn giao dịch chứng khoán tương ứng (HOSE, HNX, UPCOM).
+5. **EasyStock**: Bộ dữ liệu lịch sử giao dịch của 4 chỉ số chứng khoán Việt Nam (UPCOMINDEX, VNINDEX, HNXINDEX, VN30INDEX).
 
 Dữ liệu từ các nguồn được kết hợp và kiểm tra trước khi đưa vào quá trình phân tích.
 ## Cach chay
