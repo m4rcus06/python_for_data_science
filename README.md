@@ -129,6 +129,12 @@ ngan_hang/
 | **Dữ liệu ngoài phạm vi 2020–2024** (`41.651` dòng giá cổ phiếu, `15.817` dòng chỉ số thị trường) | Lọc theo tham số `nam_bat_dau: 2020` và `nam_ket_thuc: 2024` trong `cau_hinh.yaml`; giữ nguyên các biến động mạnh thực tế trong giai đoạn 2020–2024. | Bám đúng phạm vi câu hỏi nghiên cứu mà không cắt bỏ ngoại lai thị trường có thật (COVID-19 2020, biến động lãi suất 2022). |
 
 ## Ket qua chinh
+- Về biến động giá theo năm, độ biến động bình quân, đo bằng độ lệch chuẩn của lợi suất ngày, tăng từ 2,63%/ngày năm 2020 lên 2,75% năm 2022, rồi giảm còn 1,52% năm 2024 (giảm khoảng 44,6% so với 2022). Hai năm 2021 và 2022 có độ biến động gần bằng nhau, dù lợi suất năm lần lượt là +68,44% và −34,67%.
+- Về sự khác biệt giữa các ngân hàng, PGB biến động mạnh nhất (3,43%/ngày), gấp khoảng 2,15 lần VCB, ngân hàng có mức thấp nhất (1,60%/ngày). Trong cả 15 tổ hợp sàn–năm, nhóm cổ phiếu ngân hàng đều biến động mạnh hơn chỉ số tham chiếu cùng sàn.
+- Theo quy mô, độ biến động bình quân là 2,61%/ngày ở nhóm ngân hàng nhỏ, 2,14% ở nhóm trung bình và 2,11% ở nhóm lớn. Độ biến động có tương quan nghịch với tổng tài sản (Pearson −0,304) và vốn chủ sở hữu (−0,381).
+- Theo khả năng sinh lời, độ biến động có tương quan nghịch yếu với ROE (Pearson −0,142) và ROA (−0,218). Cả hai mối tương quan đều yếu hơn so với các chỉ tiêu quy mô.
+- Về mặt kỹ thuật, đồ án dùng pandas để làm sạch dữ liệu, NumPy để tính toán, matplotlib để trực quan hóa và pytest để kiểm thử. Mã được tổ chức theo hướng đối tượng, có cấu hình tập trung, seed cố định và nhật ký để hỗ trợ chạy lại phân tích.
+- Giới hạn của kết luận và hướng phát triển. Các tương quan chỉ mang tính mô tả vì dữ liệu gộp nhiều năm và chưa kiểm soát ảnh hưởng của năm hay sàn giao dịch. Một số mã có ít phiên trong năm 2020 và 435 dòng giao dịch thiếu báo cáo tài chính khớp quý. Có thể mở rộng dữ liệu sau năm 2024, tính độ biến động theo cửa sổ trượt và dùng hồi quy dữ liệu bảng có kiểm soát biến động thị trường.
 
 ## Moi truong
 - **Ngôn ngữ:** Python `3.12.3`
