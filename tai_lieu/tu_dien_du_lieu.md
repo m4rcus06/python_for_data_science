@@ -1,6 +1,6 @@
 ### 1. Lược đồ bốn bảng dữ liệu thô
 
-**Bảng A.1. Số dòng, số cột và khóa của bốn bảng thô**
+**Bảng 1. Số dòng, số cột và khóa của bốn bảng thô**
 
 | Bảng thô | Số dòng | Số cột | Khóa | Cột được đổi tên khi nạp |
 |---|---:|---:|---|---|
@@ -13,7 +13,7 @@
 
 Bảng `du_lieu_tong_hop_2020_2024.csv` có **31.502 dòng và 23 cột**. Mỗi dòng tương ứng với một mã cổ phiếu trong một phiên giao dịch, từ 02/01/2020 đến 31/12/2024. Miền giá trị được lấy từ dữ liệu sau khi làm sạch.
 
-**Bảng A.2. Từ điển dữ liệu của bảng hợp nhất**
+**Bảng 2. Từ điển dữ liệu của bảng hợp nhất**
 
 | Tên cột | Ý nghĩa | Đơn vị / kiểu | Miền giá trị |
 |---|---|---|---|
